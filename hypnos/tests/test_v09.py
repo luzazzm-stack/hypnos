@@ -407,7 +407,7 @@ def test_long_chat_notice_once_per_step(cfg):
     assert '65%' in svc.long_chat_note(m, 's1', 65)
     assert svc.long_chat_note(m, 's1', 68) == ''                                  # same 10% step: said already
     assert '72%' in svc.long_chat_note(m, 's1', 72)
-    assert '/compact' in svc.long_chat_note(m, 's2', 80) and 'Do not suggest /clear' in svc.long_chat_note(m, 's3', 80)
+    assert '/compact or /clear' in svc.long_chat_note(m, 's2', 80) and 'paste' in svc.long_chat_note(m, 's3', 80)
 
 
 def test_context_tokens_from_transcript(tmp_path):

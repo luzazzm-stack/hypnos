@@ -183,6 +183,12 @@ ENOUGH = ('Do the memories in `memories` contain the specific information the qu
 VERIFY = ('Does the evidence text in `evidence` directly support the claim in `claim`? Judge only from that evidence.',
           'The evidence states or clearly shows what the claim says.',
           'The evidence does not show it, contradicts it, or the claim adds details not in the evidence.')
+# v0.9.12 speaker_check: the same check, plus who said it
+VERIFY_SPEAKER = ('Does the evidence text in `evidence`, written by `speaker`, directly support the claim in `claim`, including '
+                  'who the claim says said, wants, decided or asked for it? Judge only from that evidence.',
+                  'The evidence states or clearly shows what the claim says, and the claim names the right person as its source.',
+                  'The evidence does not show it, the claim adds details not in the evidence, or the claim says the user wants, '
+                  'said or decided something that only the AI agent or a tool output wrote.')
 WORTH_KEEPING = ('Would a future coding session with this user need the fact in `fact`, and is it something an agent could '
                  'NOT simply find by reading files?',
                  "A rule or preference of the user, a decision and its reason, where a project, important file, account or "

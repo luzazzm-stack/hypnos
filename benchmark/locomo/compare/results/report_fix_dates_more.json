@@ -1,0 +1,80 @@
+{
+ "fix": "dates_more",
+ "cfg": {
+  "resolve_dates": true,
+  "recall_max_facts": 20,
+  "item_min_probability": 0.35
+ },
+ "n": 200,
+ "accuracy": {
+  "Hypnos Jev before": 49.5,
+  "Hypnos Jev fix": 55.5,
+  "Hypnos Haiku before": 53.0,
+  "Hypnos Haiku fix": 56.5,
+  "Mem0": 55.5,
+  "GBrain": 57.0,
+  "keyword": 35.5
+ },
+ "by_category": {
+  "Hypnos Jev before": {
+   "multi-hop": 42.0,
+   "temporal": 60.0,
+   "open-domain": 24.0,
+   "single-hop": 72.0
+  },
+  "Hypnos Jev fix": {
+   "multi-hop": 44.0,
+   "temporal": 78.0,
+   "open-domain": 32.0,
+   "single-hop": 68.0
+  },
+  "Hypnos Haiku before": {
+   "multi-hop": 40.0,
+   "temporal": 74.0,
+   "open-domain": 28.0,
+   "single-hop": 70.0
+  },
+  "Hypnos Haiku fix": {
+   "multi-hop": 42.0,
+   "temporal": 82.0,
+   "open-domain": 28.0,
+   "single-hop": 74.0
+  },
+  "Mem0": {
+   "multi-hop": 38.0,
+   "temporal": 80.0,
+   "open-domain": 26.0,
+   "single-hop": 78.0
+  },
+  "GBrain": {
+   "multi-hop": 38.0,
+   "temporal": 78.0,
+   "open-domain": 26.0,
+   "single-hop": 86.0
+  },
+  "keyword": {
+   "multi-hop": 12.0,
+   "temporal": 52.0,
+   "open-domain": 22.0,
+   "single-hop": 56.0
+  }
+ },
+ "not_mentioned": {
+  "Hypnos Jev before": 42,
+  "Hypnos Jev fix": 40,
+  "Hypnos Haiku before": 50,
+  "Hypnos Haiku fix": 48,
+  "Mem0": 41,
+  "GBrain": 46,
+  "keyword": 76
+ },
+ "ctx_tokens": {
+  "Hypnos Jev before": 611,
+  "Hypnos Jev fix": 729,
+  "Hypnos Haiku before": 2269,
+  "Hypnos Haiku fix": 2272,
+  "Mem0": 998,
+  "GBrain": 3982,
+  "keyword": 384
+ }
+}

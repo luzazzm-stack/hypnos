@@ -115,6 +115,14 @@ def main():
         return json.dumps(_call('/pin', {'claim': fact, 'everywhere': everywhere}))
 
     @app.tool()
+    def memory_pending_rules(action: str = 'list', ids: str = '') -> str:
+        """Rules memory noticed in earlier chats that wait for the user's OK before they count in every project.
+        action: list (show them; do it when a task is finished), approve or drop (ids like "pr_1,pr_3", only after the
+        user said so). Show the user the exact wording before approving."""
+        return json.dumps(_call('/pending', {'action': action, 'ids': [i for i in ids.split(',') if i.strip()]}),
+                          ensure_ascii=False)
+
+    @app.tool()
     def memory_review(topic: str = '', limit: int = 100) -> str:
         """List what memory holds for this project (newest first), with fact ids, topics and how often each was used."""
         return json.dumps(_call('/review', {'topic': topic or None, 'limit': limit}), ensure_ascii=False)

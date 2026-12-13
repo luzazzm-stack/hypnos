@@ -1,5 +1,17 @@
 # Changelog
 
+## v0.9.13: back in first place on LoCoMo, rules wait for your OK: 2026-12-13
+
+- **Relative dates are worked out in code** (`resolve_dates`). Recall adds the date that "yesterday", "last Friday", "the week before this chat" or "3 weeks ago" means, from the day the message was written (your local day; `date_timezone = "UTC"` for stored times that are already the speaker's clock). Nothing is rewritten or stored; the note is added when a context is put together. LoCoMo temporal questions: 58% to 88%.
+- **Messages are read with the one they answer** (`recall_neighbours`, Jev recall). "Her name is Shadow!" or "I've had them for 3 years" mean little alone; each raw message now comes with the message before it in the same session, and the messages around the top facts' sources are candidates too.
+- **LoCoMo, all by Claude Haiku 5.5** (writer, answerer and grader for every system): Hypnos 59.0%, GBrain 57.5%, Mem0 56.0%, keyword search 37.0%, with ~923 tokens of context per question (GBrain ~3,982). v0.9.12 scored 50.5% on the same setup.
+- **Rules for every project wait for your OK** (`rules_need_ok`). A rule the writer thinks applies everywhere goes on a list (`memory_pending_rules`: list, approve, drop) instead of straight into every project's start text.
+- **Who said it is checked** (`speaker_check`, `user_names`). A claim that the user wants, said or decided something must come from the user's own message; the agent's replies and tool output can still give other facts, and the check model is told who wrote the line.
+- **Faster start.** The cleanup list after a restart compares only facts that could be duplicates (same names, numbers and ids): 356 s to 15 s on 8,700 facts, with the same result. Recall no longer waits minutes after a restart.
+- **Facts-only switches** (`share_rules`, `inject_rules`, `wake_pins`): keep rules in your own files and memory for facts.
+- The long-chat notice suggests /compact or /clear and gives the text to paste after /clear in the same message.
+- All new switches are off by default except where noted in the docs; 109 tests pass.
+
 ## v0.9.10: memory keeps learning when the Claude limit runs out, and a start the model can read: 2026-11-26
 
 - **Smart writer routing.** On one laptop, 262 of 305 failed sleeps were Claude's "You've hit your 5-hour limit". The writer list can now go on to free models after Claude: `groq:MODEL`, `gemini:MODEL` and `openrouter:MODEL` (add `#KEY_NAME` for a second account). Their API keys are read when needed from the environment or from the file named by the new `keys_file` setting; they are never copied.

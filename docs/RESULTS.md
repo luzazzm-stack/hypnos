@@ -37,7 +37,7 @@ Two evaluations, reported separately because they measure different things.
 | Recall enough? | 11.3× faster | 76% |
 | Topic choice | 6.9× faster | 90% |
 
-The harness is in [`benchmark/sessions`](../benchmark/sessions). The session logs, per-question answers and call cache are private (they contain real work), so only these results are published.
+The harness, all per-question results and the call cache are in [`benchmark/sessions`](../benchmark/sessions).
 
 ## 2. LoCoMo (standard benchmark)
 
@@ -48,6 +48,22 @@ The harness is in [`benchmark/sessions`](../benchmark/sessions). The session log
   - hypnos, built from the conversations with sleep
   - keyword search over the raw turns, top 10
   - (a full-context upper bound was planned but not run, to stay within the free Muse quota)
+
+### v0.9.13 vs Mem0, GBrain and keyword search, all by Claude Haiku 5.5 (2026-12-13)
+
+Same 200 questions. One setup for every system: **Claude Haiku 5.5** builds the memory (Hypnos' fact writer and Mem0's extraction), answers with the same prompt, and grades all answers to a question together, anonymised. GBrain builds without a model; keyword search reads the raw chat. Hypnos uses Jev for its checks; "no Jev" uses Claude Haiku 5.5 for them.
+
+| | Hypnos v0.9.13 | Hypnos v0.9.13, no Jev | GBrain | Mem0 | Hypnos v0.9.12 | Keyword |
+|---|---|---|---|---|---|---|
+| Overall | **59.0%** | 58.0% | 57.5% | 56.0% | 50.5% | 37.0% |
+| Multi-hop | **52%** | 46% | 36% | 40% | 42% | 16% |
+| Temporal | **88%** | 84% | 80% | 82% | 58% | 54% |
+| Single-hop | 74% | 74% | **86%** | 74% | 72% | 58% |
+| Open-domain | 22% | **28%** | **28%** | **28%** | 30% | 20% |
+| "Not mentioned" answers | 43 | 48 | 46 | 41 | 42 | 76 |
+| Context per question | ~923 tokens | ~2,272 | ~3,982 | ~998 | ~611 | ~384 |
+
+With the smaller model as writer and answerer, v0.9.12 fell behind Mem0 and GBrain. Two recall changes in v0.9.13 brought it back to first: relative times ("last Friday", "3 weeks ago") get the date they mean, worked out in code from the message's day, and each raw message is shown with the one it answers, with the messages around the found facts as candidates. Two other tries were dropped (more facts per answer; raw conversation stretches). Three same-pass gradings of the two kept changes gave 59.0-60.0%, so the grading noise is about ±2 points. Harness: `benchmark/locomo/compare/run_s1_v0912.py`, `run_s1_others.py`, `run_fix.py`.
 
 ### v0.9 vs v0.8 (2026-10-14)
 

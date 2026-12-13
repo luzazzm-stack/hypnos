@@ -32,6 +32,21 @@ WAKE_TOPIC_CHARS = 3500
 WAKE_NOTE_CHARS = 1000
 
 
+ACK_WORDS = frozenset('ok okay yes no y n yeah yep nope sure what why how so thanks thx continue carry on go done next fine right hmm huh'.split())
+
+
+SPEAKER = {'user': 'the user', 'fact': 'the user', 'agent': 'the AI agent', 'tool': 'a tool output'}   # v0.9.12
+
+
+def trivial_prompt(text: str, min_words: int = 5) -> bool:
+    """v0.9.11: a prompt too short to need memory (under `min_words` words), or only acknowledgements and numbers
+    ("ok", "what", "1 ok 2 yes"). Plain code, no model call."""
+    if min_words <= 0:
+        return False
+    words = re.findall(r"[\w']+", (text or '').lower())
+    return len(words) < min_words or all(w.isdigit() or w in ACK_WORDS for w in words)
+
+
 def est(text: str) -> int:
     return len(text or '') // 4
 
@@ -111,6 +126,11 @@ def _same_claim(a, b, sim=None) -> bool:
         return False
     if sim is not None:
         return sim >= 0.93
+    return len(wa - wb) <= 2 and len(wa & wb) / len(wa | wb) >= 0.7
+
+
+def _close_words(wa, wb) -> bool:
+    """The word test of _same_claim (no meaning similarity), for word sets worked out once."""
     return len(wa - wb) <= 2 and len(wa & wb) / len(wa | wb) >= 0.7
 
 
@@ -249,7 +269,8 @@ class Memory:
         out = []
         for block in ctx.split('\n\n'):
             lines = block.split('\n')
-            if lines[0] not in ('[facts]', '[original messages]', "[the user's rules and preferences from all projects]"):     # a topic summary or other single block
+            if lines[0] not in ('[facts]', '[original messages]', '[conversation excerpts]',
+                                "[the user's rules and preferences from all projects]"):     # a topic summary or other single block
                 items, head = ['\n'.join(lines)], None
             else:                                                       # one item per "- ..." or "[date ...]" line
                 head, items = lines[0], []
@@ -309,6 +330,81 @@ class Memory:
         topic = s.q('SELECT * FROM topics WHERE id=?', (top,))[0] if top else None
         return facts, logs, ents, topic
 
+    def _with_neighbours(self, facts, logs, skip, n_facts=8, n_extra=15):
+        """v0.9.13 (recall_neighbours): a chat message often means something only next to the one before it ("Her name is
+        Shadow!" answers "what did you call the new puppy?"; "I've had them for 3 years" is about the turtles). Adds the
+        source messages of the top facts with the messages before and after them, and the message after each found one,
+        all in the same session, as candidates; and returns for every candidate the message just before it there."""
+        s = self.store
+        prev_sql = 'SELECT * FROM log WHERE tombstone IS NULL AND session=? AND id<? ORDER BY id DESC LIMIT 1'
+        next_sql = 'SELECT * FROM log WHERE tombstone IS NULL AND session=? AND id>? ORDER BY id LIMIT 1'
+        have, add = {r['id'] for r in logs}, {}
+        cands = []
+        for f in facts[:n_facts]:
+            e = self._evidence_row(f)
+            row = s.q('SELECT * FROM log WHERE tombstone IS NULL AND id=?', (e,)) if e else []
+            for r in row:
+                cands += [r] + s.q(prev_sql, (r['session'], r['id'])) + s.q(next_sql, (r['session'], r['id']))
+        for r in logs:
+            cands += s.q(next_sql, (r['session'], r['id']))
+        for r in cands:
+            if r['id'] not in have and r['id'] not in skip and r['id'] not in add and len(add) < n_extra:
+                add[r['id']] = r
+        logs = list(logs) + [add[i] for i in sorted(add)]
+        prev_of = {}
+        for r in logs:
+            p = s.q(prev_sql, (r['session'], r['id']))
+            if p:
+                prev_of[r['id']] = p[0]['content']
+        return logs, prev_of
+
+    def _raw_windows(self, query, n, shown=frozenset(), skip=frozenset(), around=2, max_chars=6000, origin=lambda sess: ''):
+        """v0.9.13 (raw_windows): when the kept evidence does not answer, a few short stretches of the conversation around
+        the best-matching raw messages (keyword + meaning), each with up to `around` messages before and after it in the
+        same session. `origin` marks lines from another session running now (v0.9 rule)."""
+        s = self.store
+        terms = self._query_terms(query)
+        lrows = {r['id']: r for r in s.search_log(terms, 30)}
+        ids = self._rrf(list(lrows), [int(x) for x in self.vec.search('log', query, 30)])
+        out, used, taken = [], 0, set()
+        for a in [i for i in ids if i not in shown and i not in skip][:n]:
+            row = s.q('SELECT * FROM log WHERE tombstone IS NULL AND id=?', (a,))
+            if not row or a in taken:
+                continue
+            sess = row[0]['session']
+            before = s.q('SELECT * FROM log WHERE tombstone IS NULL AND session=? AND id<? ORDER BY id DESC LIMIT ?', (sess, a, around))
+            after = s.q('SELECT * FROM log WHERE tombstone IS NULL AND session=? AND id>? ORDER BY id LIMIT ?', (sess, a, around))
+            rows = [r for r in list(reversed(before)) + row + after if r['id'] not in skip and r['id'] not in taken]
+            block = '\n'.join(f'[{(r["ts"] or "")[:10]} log:{r["id"]}{origin(r["session"])}] {r["content"][:500]}'
+                              + self._when(r['ts'], r['content'][:500]) for r in rows)
+            if not block or used + len(block) > max_chars:
+                continue
+            taken |= {r['id'] for r in rows}
+            out.append(block); used += len(block)
+        return '\n...\n'.join(out)
+
+    def _when(self, when, *texts) -> str:
+        """v0.9.13 (resolve_dates): the dates that "yesterday", "last Friday", "3 weeks ago" in these texts mean."""
+        if not getattr(self.cfg, 'resolve_dates', False):
+            return ''
+        from .dates import resolve
+        return resolve(self._local_day(when), *texts)
+
+    def _local_day(self, when):
+        """The calendar day a stored time (ISO, UTC with 'Z') falls on for the user: local time by default, or as stored
+        with cfg.date_timezone = 'UTC' (when the stored times are already the speaker's own clock, as in LoCoMo)."""
+        from datetime import datetime, timezone
+        w = str(when or '')
+        if len(w) <= 10 or str(getattr(self.cfg, 'date_timezone', 'local')).upper() == 'UTC':
+            return w[:10]
+        try:
+            t = datetime.fromisoformat(w.replace('Z', '+00:00'))
+        except ValueError:
+            return w[:10]
+        if t.tzinfo is None:
+            t = t.replace(tzinfo=timezone.utc)
+        return t.astimezone().date().isoformat()
+
     def recall(self, query: str, budget: int = 6000, session: str | None = None, live: set | frozenset = frozenset()) -> Recall:
         """v0.8: Jev-routed recall. Code gathers candidates from every layer; Jev (free, parallel) decides the question
         type, which summary level already answers it, and which individual facts and messages are part of the answer.
@@ -324,6 +420,9 @@ class Memory:
         facts, logs, ents, topic = self._gather(query, skip=skip)
         if skip and not (facts or logs or ents or topic):                  # only this conversation so far: nothing to add
             return Recall()
+        prev_of = {}
+        if getattr(cfg, 'recall_neighbours', False):
+            logs, prev_of = self._with_neighbours(facts, logs, skip)
 
         # v0.9: where each item came from. Items from another session that is running right now are marked, so an agent
         # never mistakes another session's request or plan for its own task.
@@ -334,10 +433,13 @@ class Memory:
 
         def fact_text(f):
             return (f'({(f["valid_from"] or "")[:10]}) {f["claim"]}{self.fact_flags(f)}  evidence: "{(f["quote"] or "")[:160]}"'
-                    + origin(ep_sess.get(f['episode'])))
+                    + self._when(f['valid_from'], f['claim'], f['quote']) + origin(ep_sess.get(f['episode'])))
 
         def msg_text(r):
-            return f'[{(r["ts"] or "")[:10]} log:{r["id"]}{origin(r["session"])}] {r["content"][:700]}'
+            pv = prev_of.get(r['id'])                                     # v0.9.13: the message it answers, for meaning
+            pre = f'(reply to: "{pv[:200]}") ' if pv else ''
+            return (f'[{(r["ts"] or "")[:10]} log:{r["id"]}{origin(r["session"])}] {pre}{r["content"][:700]}'
+                    + self._when(r['ts'], r['content'][:700]))
 
         items = [('f', f['id'], fact_text(f)) for f in facts + ents] + [('m', r['id'], msg_text(r)) for r in logs]
         levels = [lv for lv in ('small', 'medium', 'big') if topic and topic[lv]]
@@ -377,7 +479,7 @@ class Memory:
             return g[2] if g[2] is not None else 0.0
         keep_min = cfg.item_min_probability
         ranked = sorted(gated, key=lambda g: -usable(g))
-        cap = 40 if intent == 'list' else 12
+        cap = 40 if intent == 'list' else cfg.recall_max_facts
         kept = [g for g in ranked if usable(g) >= keep_min][:cap]
         backup = [g for g in ranked if g not in kept and (g[1] or 0) >= 0.5]   # on topic, not clearly part of the answer
 
@@ -394,11 +496,16 @@ class Memory:
         ctx, level = render(kept), 'evidence'
         if not kept or intent in ('single_fact', 'when', 'exact_value', 'list'):
             p = self.jev.noul({'question': query, 'evidence': ctx}, *J.ANSWERABLE) if kept else 0.0
-            if (p or 0) < cfg.gate_min_probability and backup:            # not answered yet: add on-topic items
+            if (p or 0) < cfg.gate_min_probability and backup and (cfg.recall_backup or intent == 'list'):   # not answered yet: add on-topic items
                 kept = kept + backup[:12]
                 ctx, level = render(kept), 'evidence+'
+            if (p or 0) < cfg.gate_min_probability and getattr(cfg, 'raw_windows', 0):   # v0.9.13: still not answered
+                shown = {g[0][1] for g in kept if g[0][0] == 'm'}
+                win = self._raw_windows(query, cfg.raw_windows, shown, skip, origin=origin)
+                if win:
+                    ctx, level = ctx + '\n\n[conversation excerpts]\n' + win, level + '+raw'
             res.trace.append({'answerable': p})
-        if intent != 'exact_value' and levels and (sums.get('small') or 0) >= 0.3:
+        if intent != 'exact_value' and levels and (sums.get('small') or 0) >= cfg.topic_line_min_probability:
             ctx = f'[topic {topic["name"]} / small] {topic["small"][:400]}\n\n' + ctx   # a line of orientation
         while est(ctx) > budget and '\n' in ctx:
             ctx = ctx[:ctx.rfind('\n')]
@@ -434,6 +541,7 @@ class Memory:
             for row in s.q(f"SELECT * FROM log WHERE tombstone IS NULL AND id IN ({','.join('?' * len(missing))})", missing):
                 log_rows[row['id']] = row
         logs = [log_rows[i] for i in lids if i in log_rows and i not in skip]
+        prev_of = {}      # v0.9.13: recall_neighbours is for the Jev path only; here it made answers worse (52% vs 58%)
 
         # 2. entity gather: every fact about the people/things the question names, most relevant first
         qents = self._query_entities(query)
@@ -464,7 +572,7 @@ class Memory:
             flag = ' [STALE: re-check before relying on it]' if f['id'] in stale_ids else ''
             src = '' if f['source'] == 'observed' else f' ({f["source"]})'
             line = (f'- ({(f["valid_from"] or "")[:10]}) {f["claim"]}{src}{flag}{self.fact_flags(f, stale=False)}  '
-                    f'evidence: "{(f["quote"] or "")[:160]}"')
+                    f'evidence: "{(f["quote"] or "")[:160]}"' + self._when(f['valid_from'], f['claim'], f['quote']))
             if ep_sess.get(f['episode']) in others:
                 line += not_yours
             for old in s.q('SELECT claim, valid_from, valid_to FROM facts WHERE superseded_by=?', (f['id'],)):   # R6
@@ -473,7 +581,10 @@ class Memory:
 
         def msg(r):
             tag = not_yours if r['session'] in others else ''
-            return f'[{(r["ts"] or "")[:10]} log:{r["id"]}{tag}] {r["content"][:700]}'
+            pv = prev_of.get(r['id'])
+            pre = f'(reply to: "{pv[:200]}") ' if pv else ''
+            return (f'[{(r["ts"] or "")[:10]} log:{r["id"]}{tag}] {pre}{r["content"][:700]}'
+                    + self._when(r['ts'], r['content'][:700]))
 
         def with_neighbours(rows, n):
             ids = []
@@ -602,7 +713,8 @@ class Memory:
         def fmt(f):
             flag = ' [STALE: re-check before relying on it]' if f['id'] in stale_ids else ''
             src = '' if f['source'] == 'observed' else f' ({f["source"]})'
-            line = f'- ({(f["valid_from"] or "")[:10]}) {f["claim"]}{src}{flag}\n  evidence: "{(f["quote"] or "")[:220]}" [{", ".join(json.loads(f["evidence"] or "[]"))}]'
+            line = (f'- ({(f["valid_from"] or "")[:10]}) {f["claim"]}{src}{flag}\n  evidence: "{(f["quote"] or "")[:220]}" [{", ".join(json.loads(f["evidence"] or "[]"))}]'
+                    + self._when(f['valid_from'], f['claim'], f['quote']))
             for old in s.q('SELECT claim, valid_from, valid_to FROM facts WHERE superseded_by=?', (f['id'],)):   # R6
                 line += f'\n  replaced earlier fact: "{old["claim"]}" (true {(old["valid_from"] or "")[:10]} to {(old["valid_to"] or "")[:10]})'
             return line
@@ -678,6 +790,8 @@ class Memory:
         """v0.9.10: the user's pinned facts for the start of a session, newest first: none that starts with "OUTDATED",
         and each only once (same words after whitespace and case are folded). `skip`: normalized claims already shown."""
         seen, out = set(skip), []
+        if limit <= 0:                                                        # v0.9.12: 0 means no pins
+            return out
         for p in self.store.q("SELECT claim FROM facts WHERE source='user' AND status='active' ORDER BY rowid DESC LIMIT 200"):
             claim = (p['claim'] or '').strip()
             key = norm_claim(claim)
@@ -692,7 +806,7 @@ class Memory:
         """v0.9.10: the pieces of the starting context, so the service can order them: 'head', 'problem', 'pins',
         'how', 'topics', 'note' (each '' when empty)."""
         s, used, lines = self.store, 0, []
-        pins = self.pins()
+        pins = self.pins(self.cfg.wake_pins)
         budget = min(self.cfg.wake_tokens * 4, WAKE_TOPIC_CHARS)
         for t in s.topics():
             if not t['small']:
@@ -829,13 +943,17 @@ class Memory:
         s = self.store
         facts = s.q("SELECT f.*, e.topic AS tp FROM facts f LEFT JOIN episodes e ON e.id = f.episode WHERE f.status='active' ORDER BY f.rowid")
         dup, by_topic = [], defaultdict(list)
+        # v0.9.12: _same_claim needs exactly the same names, numbers and ids, so only facts with the same keys in the
+        # same topic are compared, with each fact's keys and words worked out once (was every pair: a 7-minute freeze
+        # after each restart on 8,600 facts). Same result as before.
         for f in facts:
-            for g in by_topic[f['tp']]:
-                # facts that differ in a number, name or id (Level 6 vs Level 7, port 8080 vs 8081) are never duplicates
-                if _same_claim(g['claim'], f['claim']) or _same_claim(f['claim'], g['claim']):
+            wf = _words(f['claim'])
+            bucket = by_topic[(f['tp'], frozenset(_keys(f['claim'])))]
+            for g, wg in bucket:
+                if wf and wg and (_close_words(wg, wf) or _close_words(wf, wg)):
                     dup.append({'remove': g['id'], 'claim': g['claim'], 'kept': f['id'], 'kept_claim': f['claim']})
                     break
-            by_topic[f['tp']].append(f)
+            bucket.append((f, wf))
         cutoff = now()[:10]
         from datetime import date, timedelta
         cutoff = (date.fromisoformat(cutoff) - timedelta(days=unused_days)).isoformat()
@@ -1081,9 +1199,15 @@ class Memory:
                 continue
             if is_refusal(str(x['claim'])):                                   # v0.9 filter: an AI refusing is not a fact
                 continue
+            if self.cfg.speaker_check and hit['role'] not in ('user', 'fact') and self.says_user_said(str(x['claim'])):
+                continue                                                      # v0.9.12: the agent's words are not the user's rule
             found.append((i, x, quote, hit))
-        ps = self.jev.verify_many([{'claim': f[1]['claim'], 'evidence': f[3]['content'][:2500]} for f in found],
-                                  *J.VERIFY)                                  # v0.9: all claims at once
+        if self.cfg.speaker_check:                                            # v0.9.12: the check also knows who wrote it
+            ps = self.jev.verify_many([{'claim': f[1]['claim'], 'speaker': SPEAKER.get(f[3]['role'], f[3]['role']),
+                                        'evidence': f[3]['content'][:2500]} for f in found], *J.VERIFY_SPEAKER)
+        else:
+            ps = self.jev.verify_many([{'claim': f[1]['claim'], 'evidence': f[3]['content'][:2500]} for f in found],
+                                      *J.VERIFY)                              # v0.9: all claims at once
         for (i, x, quote, hit), p in zip(found, ps):
             if p is not None and p < 0.5:
                 continue
@@ -1133,6 +1257,20 @@ class Memory:
                     except Exception as ex:
                         print(f'[hypnos] sharing a rule failed: {ex}', flush=True)
         return len(stored), len(items)
+
+    _SAID = (r"(?:wants?|wanted|prefers?|preferred|rules?|asked|says|said|decided|requires?|required|told|instructed|insists?|"
+             r"approved|likes?|dislikes?|hates?|does ?n[o']t want|did ?n[o']t want|expects?|is (?:unhappy|frustrated|angry)|"
+             r"chose|picked|agreed)")
+    # v0.9.12: only small words may sit between the user and the verb ("Sam also said", "the user has decided"), so
+    # "the script the user ran says ..." or "the user's request required ..." is not read as the user's rule
+    _GAP = (r"(?:also|explicitly|clearly|has|have|had|already|always|never|then|now|later|once|again|specifically|"
+            r"strongly|really|only|still|just|repeatedly|firmly|personally|today|on \d{1,2} \w+(?: \d{4})?|in \d{4})")
+
+    def says_user_said(self, claim: str) -> bool:
+        """v0.9.12: the claim says the user wants, said or decided something (a rule or preference of the user)."""
+        names = ['the user', 'user'] + [str(n) for n in (self.cfg.user_names or []) if str(n).strip()]
+        who = '|'.join(re.escape(n) for n in names)
+        return bool(re.search(rf"(?i)\b(?:{who})(?:'s|’s)?(?:\s+{self._GAP})*\s+{self._SAID}\b", claim))
 
     def _duplicate(self, f) -> bool:
         """Same evidence row and mostly the same words -> already stored (real-time path, then sleep)."""

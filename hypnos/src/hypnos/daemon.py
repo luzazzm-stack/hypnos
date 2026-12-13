@@ -2,6 +2,7 @@
 so hooks and plugins stay fast. JSON over HTTP on 127.0.0.1 only. Also runs sleep when a space goes idle."""
 from __future__ import annotations
 import json
+import os
 import queue
 import threading
 import sys
@@ -10,7 +11,7 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 from .config import load_config
-from .engine import Memory, fit_parts, norm_claim, WAKE_MAX_CHARS
+from .engine import Memory, fit_parts, norm_claim, trivial_prompt, WAKE_MAX_CHARS, _same_claim
 from .llm import parse_json, WriterOffline, WritersResting
 
 AGENT_TIMEOUT = 75             # v0.9: an open agent checks in every 30 s; silent this long = closed
@@ -77,7 +78,7 @@ class Service:
             m = self.mems.get(space)
             if m is None or m.profile.name != profile and profile != 'generic':
                 m = self.mems[space] = Memory(space, profile, cfg=self.cfg)
-                if space != GLOBAL_SPACE:
+                if space != GLOBAL_SPACE and self.cfg.share_rules:     # v0.9.11: share_rules=false keeps rules out of global
                     m.on_shared = self.share
                 m.fast_async = True               # logging never waits on the real-time fact path
                 self.view_jobs.put(space)         # have the cleanup list ready before anyone asks
@@ -157,7 +158,7 @@ class Service:
             problems.insert(0, f'[memory is paused for this project since {since}: tell the user in one line; it turns '
                                f'back on by itself {PAUSE_HOURS} hours after the pause]')
         rules, more = [], []
-        if space != GLOBAL_SPACE:
+        if space != GLOBAL_SPACE and self.cfg.inject_rules:        # v0.9.11: inject_rules=false: no rules from other projects
             room = RULES_BY - len(p['head']) - sum(len(x) + 2 for x in problems if x) - len(GLOBAL_HEAD) - 4
             for claim in self.mem(GLOBAL_SPACE).pins():
                 line = '- ' + claim
@@ -166,12 +167,19 @@ class Service:
                 else:
                     more.append(line)               # past the first 2,000 characters: shown after this project's pins
         shown = {norm_claim(x[2:]) for x in rules + more}
-        local = m.pins(skip=shown)
+        local = m.pins(self.cfg.wake_pins, skip=shown)
         pack = ''
         if d.get('source') == 'compact' and session:                 # v0.9.9: the chat was just rebuilt from a summary
             pack = self.compact_pack(m, session)
+        if space != GLOBAL_SPACE and self.cfg.rules_need_ok:          # v0.9.12: one line, only when something waits
+            waiting = len(self.pending())
+            if waiting:
+                problems.append(f'[{waiting} rule(s) from earlier chats wait for the user\'s OK: show them with '
+                                f'memory_pending_rules when a task is finished, not in the middle of one]')
         if not (any(problems) or rules or local or p['topics'] or p['note'] or pack):
             return ''
+        if self.cfg.wake_pins_only:                                  # v0.9.11: only the pinned facts, no how/topics/note
+            p = {**p, 'how': '', 'topics': '', 'note': ''}
         return fit_parts([p['head'], *problems,
                           (GLOBAL_HEAD + '\n' + '\n'.join(rules)) if rules else '',
                           ('[things the user told me to remember]\n' + '\n'.join('- ' + c for c in local)) if local else '',
@@ -221,21 +229,134 @@ class Service:
             return ''
         m.store.note('longchat:' + session, step)
         return (f'This chat has used about {int(percent)}% of its context window, and every reply re-reads all of it. '
-                'Tell the user in one line to type /compact, which keeps this chat going but much cheaper per reply. '
-                'Do not suggest /clear.')
+                'Suggest /compact or /clear in one message. In that same message give the exact text to paste '
+                'into the new chat after /clear, so the work continues with no context lost.')
 
     def share(self, claim, session='default'):
         """v0.9.7: a rule or preference the user stated in one project goes to the memory every project reads too.
         Before, it stayed in the folder's own memory, so a chat started in another folder never saw it."""
+        if not self.cfg.share_rules:
+            return None
         g = self.mem(GLOBAL_SPACE)
         if g._restated({'claim': claim}):
+            return None
+        covered = self.in_rule_files(claim)                   # v0.9.12: already written in CLAUDE.md or a memory file
+        if covered:
+            print(f'[hypnos] not shared, already in {covered}: {claim[:120]}', flush=True)
+            return None
+        if self.cfg.rules_need_ok:                            # v0.9.12: waits for the user's OK (memory_pending_rules)
+            self.pending_add(claim, session)
             return None
         fid = g.pin(claim, session)
         self.changed(GLOBAL_SPACE)
         return fid
 
+    # ---------------------------------------------------------------- v0.9.12: rules that wait for the user's OK
+    _pending_lock = threading.Lock()   # its own lock: self.lock is taken inside self.mem()
+
+    def pending(self) -> list:
+        try:
+            return json.loads(self.mem(GLOBAL_SPACE).store.note('pending_rules') or '[]')
+        except ValueError:
+            return []
+
+    def _pending_save(self, items):
+        self.mem(GLOBAL_SPACE).store.note('pending_rules', json.dumps(items, ensure_ascii=False))
+
+    def pending_add(self, claim, session='default'):
+        with self._pending_lock:
+            items = self.pending()
+            if any(_same_claim(claim, x['claim']) for x in items):
+                return None
+            n = max([int(x['id'][3:]) for x in items if str(x.get('id', '')).startswith('pr_')] or [0]) + 1
+            items.append({'id': f'pr_{n}', 'claim': claim, 'session': session,
+                          'ts': datetime.now(timezone.utc).isoformat(timespec='seconds')})
+            self._pending_save(items)
+            return f'pr_{n}'
+
+    def pending_act(self, action='list', ids=()):
+        """list | approve (each becomes a rule for every project, as written) | drop."""
+        if action == 'list':
+            return {'pending': self.pending()}
+        if action not in ('approve', 'drop'):
+            return {'error': 'action is list, approve or drop'}
+        ids = {str(i).strip() for i in ids if str(i).strip()}
+        with self._pending_lock:                              # off the list first, so two approvals cannot pin it twice
+            items = self.pending()
+            pick = [x for x in items if x['id'] in ids]
+            if pick:
+                self._pending_save([x for x in items if x['id'] not in ids])
+        out = []
+        if action == 'approve':
+            g = self.mem(GLOBAL_SPACE)
+            for x in pick:
+                if not g._restated({'claim': x['claim']}):    # already a rule for every project: no second copy
+                    out.append(g.pin(x['claim'], x.get('session', 'default')))
+            if out:
+                self.changed(GLOBAL_SPACE)
+        return {action + 'd': [x['id'] for x in pick], 'pinned': out}
+
+    _rule_lines_cache = (None, [])
+
+    def in_rule_files(self, claim):
+        """v0.9.12: the file that already holds this rule (config rule_files), or ''. Read only: never edits them."""
+        files = self.cfg.rule_files or []
+        if not files:
+            return ''
+        import glob, re
+        paths = sorted({p for f in files for p in glob.glob(os.path.expanduser(str(f)))})
+        key = tuple((p, os.path.getmtime(p)) for p in paths if os.path.isfile(p))
+        if self._rule_lines_cache[0] != key:
+            lines = []
+            for p, _ in key:
+                try:
+                    text = open(p, encoding='utf-8-sig').read()
+                except OSError:
+                    continue
+                head_neg = False                              # lines under a "## Never" heading carry its "never"
+                for ln in text.splitlines():
+                    if ln.lstrip().startswith('#'):
+                        head_neg = self._negated(ln)
+                        continue
+                    ln = re.sub(r'^\s*(?:[-*]|\d+[.)])\s*', '', ln).replace('**', '').strip()
+                    if len(ln) >= 20 and not ln.startswith(('---', '|')):
+                        lines.append((p, 'Never: ' + ln if head_neg and not self._negated(ln) else ln))
+            self._rule_lines_cache = (key, lines)
+        return self._covered_by(claim, self._rule_lines_cache[1])
+
+    RULE_FILE_SIM = 0.88
+
+    @staticmethod
+    def _negated(text):
+        import re
+        return bool(re.search(r"(?i)\b(?:never|not|no|don'?t|doesn'?t|do not|avoid|stop|without|nobody|nothing)\b", text))
+
+    def _covered_by(self, claim, lines):
+        """The rule file whose line already says `claim`: most of the claim's words in one line, or (vectors on) nearly
+        the same meaning. A miss only means the rule is treated as new (it waits for the OK when rules_need_ok is on)."""
+        from .engine import _words
+        filler = {'user', 'wants', 'want', 'assistant', 'agent', 'claude', 'must', 'should', 'rule', 'says', 'said'}
+        wa = _words(claim) - filler
+        if not wa or not lines:
+            return ''
+        neg = self._negated(claim)                            # "never X" is not a copy of "X"
+        scored = sorted(((len(wa & (_words(ln) - filler)) / len(wa), p, ln) for p, ln in lines
+                         if self._negated(ln) == neg), reverse=True)[:5]
+        if not scored:
+            return ''
+        if scored[0][0] >= 0.75 and len(wa) >= 4:
+            return os.path.basename(scored[0][1])
+        sims = self.mem(GLOBAL_SPACE).vec.similarity(claim, [ln for _, _, ln in scored])
+        if sims:
+            k = max(range(len(sims)), key=lambda i: sims[i])
+            if sims[k] >= self.RULE_FILE_SIM:
+                return os.path.basename(scored[k][1])
+        return ''
+
     def shared_for(self, query, k=5):
         """v0.9.7: the user's rules from every project that match this message (plain search, no model call)."""
+        if not self.cfg.inject_rules:
+            return ''
         try:
             rows = self.mem(GLOBAL_SPACE).store.search_facts(query, k)
         except Exception:
@@ -391,6 +512,8 @@ class Service:
                     f'summary says "{c["summary"]}", memory says "{c["memory"]}"' for c in json.loads(clashes)) +
                     '. Trust the newer one that has evidence, and tell the user about it in one line.')
             notice = '\n\n'.join(p for p in [notice] + extra if p)
+            if d.get('gate') and self.cfg.min_prompt_words and trivial_prompt(d['query'], self.cfg.min_prompt_words):
+                return {'context': '', 'level': 'skipped', 'others': others, 'notice': notice}   # v0.9.11: too short to need memory
             if not m.has_memory_beyond(session):                       # v0.9: nothing outside this conversation yet
                 shared = self.shared_for(d['query']) if space != GLOBAL_SPACE else ''   # v0.9.7: a new folder still gets the rules
                 if shared and d.get('fresh_only'):
@@ -407,7 +530,7 @@ class Service:
             if d.get('fresh_only'):                                    # v0.9.6: per-message memory: nothing given twice
                 r['context'] = m.only_new(session, r['context'])
                 r['tokens'] = len(r['context']) // 4
-            return {**r, 'others': others, 'notice': notice}
+            return {**r, 'others': others, 'notice': notice, 'short_header': self.cfg.short_header}
         if path == '/wake':
             self.touch(space, d.get('session'))
             for s in self.idle_sessions(m, space):                     # v0.9: sessions that went quiet, not live parallel ones
@@ -434,11 +557,13 @@ class Service:
                 return m.sleep(d.get('session'))
             return {'started': self.sleep_async(space, profile, d.get('session'))}
         if path == '/pin':
-            if d.get('everywhere'):
+            if d.get('everywhere') and self.cfg.share_rules:           # v0.9.11: share_rules=false keeps it in this project's memory
                 return {'id': self.mem(GLOBAL_SPACE).pin(d['claim'], d.get('session', 'default')), 'space': GLOBAL_SPACE}
             out = {'id': m.pin(d['claim'], d.get('session', 'default'))}
             self.changed(space)
             return out
+        if path == '/pending':                                         # v0.9.12
+            return self.pending_act(d.get('action', 'list'), d.get('ids') or [])
         if path == '/review':
             return {'facts': m.review(d.get('topic'), int(d.get('limit', 200)))}
         if path == '/cleanup':

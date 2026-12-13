@@ -1,0 +1,80 @@
+{
+ "fix": "v0913b",
+ "cfg": {
+  "resolve_dates": true,
+  "recall_neighbours": true,
+  "date_timezone": "UTC"
+ },
+ "n": 200,
+ "accuracy": {
+  "Hypnos Jev before": 49.0,
+  "Hypnos Jev fix": 58.0,
+  "Hypnos Haiku before": 53.5,
+  "Hypnos Haiku fix": 52.0,
+  "Mem0": 53.5,
+  "GBrain": 56.5,
+  "keyword": 36.0
+ },
+ "by_category": {
+  "Hypnos Jev before": {
+   "multi-hop": 36.0,
+   "temporal": 58.0,
+   "open-domain": 28.0,
+   "single-hop": 74.0
+  },
+  "Hypnos Jev fix": {
+   "multi-hop": 46.0,
+   "temporal": 78.0,
+   "open-domain": 30.0,
+   "single-hop": 78.0
+  },
+  "Hypnos Haiku before": {
+   "multi-hop": 40.0,
+   "temporal": 74.0,
+   "open-domain": 28.0,
+   "single-hop": 72.0
+  },
+  "Hypnos Haiku fix": {
+   "multi-hop": 34.0,
+   "temporal": 84.0,
+   "open-domain": 22.0,
+   "single-hop": 68.0
+  },
+  "Mem0": {
+   "multi-hop": 40.0,
+   "temporal": 78.0,
+   "open-domain": 24.0,
+   "single-hop": 72.0
+  },
+  "GBrain": {
+   "multi-hop": 34.0,
+   "temporal": 78.0,
+   "open-domain": 26.0,
+   "single-hop": 88.0
+  },
+  "keyword": {
+   "multi-hop": 14.0,
+   "temporal": 52.0,
+   "open-domain": 22.0,
+   "single-hop": 56.0
+  }
+ },
+ "not_mentioned": {
+  "Hypnos Jev before": 42,
+  "Hypnos Jev fix": 38,
+  "Hypnos Haiku before": 50,
+  "Hypnos Haiku fix": 51,
+  "Mem0": 41,
+  "GBrain": 46,
+  "keyword": 76
+ },
+ "ctx_tokens": {
+  "Hypnos Jev before": 611,
+  "Hypnos Jev fix": 927,
+  "Hypnos Haiku before": 2269,
+  "Hypnos Haiku fix": 2463,
+  "Mem0": 998,
+  "GBrain": 3982,
+  "keyword": 384
+ }
+}

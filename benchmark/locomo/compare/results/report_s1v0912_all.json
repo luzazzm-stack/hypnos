@@ -1,0 +1,65 @@
+{
+ "n": 200,
+ "answerer": "claude-haiku-5-5 (same prompt for all five)",
+ "judge": "claude-haiku-5-5 (all five graded together, anonymised)",
+ "memory_models": {
+  "v0.9.12 Jev": "Hypnos, writer Haiku 5.5, System One Jev",
+  "v0.9.12 Haiku": "Hypnos, writer Haiku 5.5, System One Haiku 5.5",
+  "Mem0": "mem0ai OSS, its extraction on Haiku 5.5, fastembed bge-small, local Qdrant",
+  "GBrain": "gbrain, PGLite hybrid search, bge-small, no LLM",
+  "keyword": "top 10 raw turns"
+ },
+ "accuracy": {
+  "v0.9.12 Jev": 49.0,
+  "v0.9.12 Haiku": 52.0,
+  "Mem0": 56.5,
+  "GBrain": 56.5,
+  "keyword": 37.5
+ },
+ "by_category": {
+  "v0.9.12 Jev": {
+   "multi-hop": 40.0,
+   "temporal": 58.0,
+   "open-domain": 26.0,
+   "single-hop": 72.0
+  },
+  "v0.9.12 Haiku": {
+   "multi-hop": 38.0,
+   "temporal": 72.0,
+   "open-domain": 28.0,
+   "single-hop": 70.0
+  },
+  "Mem0": {
+   "multi-hop": 42.0,
+   "temporal": 80.0,
+   "open-domain": 26.0,
+   "single-hop": 78.0
+  },
+  "GBrain": {
+   "multi-hop": 38.0,
+   "temporal": 76.0,
+   "open-domain": 24.0,
+   "single-hop": 88.0
+  },
+  "keyword": {
+   "multi-hop": 20.0,
+   "temporal": 52.0,
+   "open-domain": 20.0,
+   "single-hop": 58.0
+  }
+ },
+ "ctx_tokens": {
+  "v0.9.12 Jev": 611,
+  "v0.9.12 Haiku": 2269,
+  "Mem0": 998,
+  "GBrain": 3982,
+  "keyword": 384
+ },
+ "not_mentioned": {
+  "v0.9.12 Jev": 42,
+  "v0.9.12 Haiku": 50,
+  "Mem0": 41,
+  "GBrain": 46,
+  "keyword": 76
+ }
+}

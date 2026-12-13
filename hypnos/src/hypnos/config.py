@@ -63,6 +63,33 @@ class Config:
     # v0.9.7: once the agent's context passes this share of ITS model's context window, it is asked to suggest /compact
     # or /compact (0 = never). A percentage, not tokens: models have 200k, 400k or 1M windows.
     long_chat_percent: int = 60
+    # v0.9.11: what memory puts into the agent's context. Defaults keep the old behaviour; a user who keeps rules in
+    # CLAUDE.md (and wants Hypnos to hold facts only) turns the first two off and tightens the rest.
+    share_rules: bool = True          # false: no rule is copied into the shared "global" space (writer or everywhere=true)
+    inject_rules: bool = True         # false: no "rules from all projects" blocks at the start of a session or per message
+    min_prompt_words: int = 0         # per-message memory is skipped for prompts shorter than this, and for bare "ok"/"yes"/"what"/numbers (0 = off)
+    recall_max_facts: int = 12        # most facts kept per message (list questions keep up to 40)
+    recall_backup: bool = True        # false: no extra "on topic, not clearly part of the answer" facts (list questions still get them)
+    topic_line_min_probability: float = 0.3   # a one-line topic summary is added to a recall from this score
+    short_header: bool = False        # true: a one-line header on the per-message memory instead of the 370-character one
+    wake_pins: int = 15               # how many of this project's pinned facts the starting context holds
+    wake_pins_only: bool = False      # true: the starting context is only the pinned facts (+ problems, + the /compact pack)
+    # v0.9.12: rules the user OKs. Defaults keep the old behaviour.
+    rules_need_ok: bool = False       # true: a rule the writer thinks is for every project waits in a list for the user's OK
+                                      # instead of going straight into the shared space (memory_pending_rules shows it)
+    speaker_check: bool = False       # true: a claim that the user wants, said or decided something must come from the user's
+                                      # own message; the agent's replies and tool output can still give other facts
+    user_names: list = field(default_factory=list)   # how claims name the user besides "the user" (e.g. ["Sam"])
+    rule_files: list = field(default_factory=list)   # files that already hold the user's rules (CLAUDE.md, memory/*.md,
+                                      # globs ok): a rule already written there is not copied into memory again (read only)
+    # v0.9.13: recall adds the dates that relative times mean ("last Friday" = 2023-10-20), worked out in code
+    resolve_dates: bool = False
+    # v0.9.13: recall also looks at the messages next to what it finds, and shows each message with the one it answers
+    recall_neighbours: bool = False
+    # v0.9.13: when the kept evidence does not answer, add this many short conversation stretches (0 = off)
+    raw_windows: int = 0
+    # v0.9.13: the clock that turns a stored time into a calendar day for resolve_dates ('local' or 'UTC')
+    date_timezone: str = 'local'
     # daemon
     # v0.9: the service lives only while an agent is open; it stops ~1-2 minutes after the last one closes.
     # true = keep it running (robots, automation, servers).
@@ -106,6 +133,8 @@ def load_config() -> Config:
         for k, v in data.items():
             if hasattr(cfg, k):
                 cur = getattr(cfg, k)
+                if isinstance(cur, list) and isinstance(v, str):    # v0.9.12: user_names = "Sam" -> ["Sam"]
+                    v = [v]
                 setattr(cfg, k, Path(v) if isinstance(cur, Path) else type(cur)(v))
     for k in list(vars(cfg)):
         env = os.environ.get('HYPNOS_' + k.upper(), os.environ.get('AGENTMEM_' + k.upper()))   # old name still works

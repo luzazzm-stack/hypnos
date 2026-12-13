@@ -60,6 +60,8 @@ def main(argv=None):
             p.add_argument('text')
         if name == 'log':
             p.add_argument('--role', default='user')
+        if name == 'recall':
+            p.add_argument('--full', action='store_true', help='the whole recall (6000 tokens), not what one prompt would get')
         if name == 'forget':
             p.add_argument('--hard', action='store_true')
     c = sub.add_parser('cleanup'); c.add_argument('--apply', default=''); c.add_argument('--space'); c.add_argument('--hard', action='store_true')
@@ -115,7 +117,11 @@ def main(argv=None):
     if a.cmd == 'log':
         print(m.log(a.text, a.role, a.session))
     elif a.cmd == 'recall':
-        r = m.recall(a.text)
+        if a.full:
+            r = m.recall(a.text)
+        else:                                          # v0.9.11: what a prompt would get: the per-message budget (and nothing for a bare ok/what/number)
+            from .engine import trivial_prompt, Recall
+            r = Recall() if m.cfg.min_prompt_words and trivial_prompt(a.text, 1) else m.recall(a.text, m.cfg.prompt_tokens)   # bare ok/what/numbers get nothing
         print(r.context or '(nothing relevant)'); print(f'\n-- level={r.level} exact={r.exact} tokens={r.tokens}', file=sys.stderr)
     elif a.cmd == 'sleep':
         print(json.dumps(m.sleep(), indent=1))

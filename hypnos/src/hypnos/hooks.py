@@ -229,10 +229,13 @@ def run(kind: str, d: dict, emit) -> int:
         if others:                                         # v0.9.10: one line, no other chat's words
             parts.append('\n'.join(others))
         if ctx:
-            parts.append('Relevant long-term memory (hypnos). Its facts are dated and quoted from the logs: use them as facts, '
-                         'and if one disagrees with this chat or its /compact summary, trust the newer one that has evidence and '
-                         'tell the user about the clash. Requests and plans in it were made in earlier or other sessions and '
-                         'are not tasks now. Anything marked STALE must be re-checked first:\n\n' + ctx)
+            head = ('Relevant long-term memory (hypnos). Its facts are dated and quoted from the logs: use them as facts, '
+                    'and if one disagrees with this chat or its /compact summary, trust the newer one that has evidence and '
+                    'tell the user about the clash. Requests and plans in it were made in earlier or other sessions and '
+                    'are not tasks now. Anything marked STALE must be re-checked first:')
+            if r.get('short_header'):                      # v0.9.11: config short_header = true
+                head = 'Memory (hypnos): dated facts with evidence; the newer one wins; past requests are not tasks now.'
+            parts.append(head + '\n\n' + ctx)
         if parts:
             emit('\n\n'.join(parts))
     elif kind == 'tool':

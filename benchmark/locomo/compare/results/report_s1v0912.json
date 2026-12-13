@@ -1,0 +1,94 @@
+{
+ "n": 200,
+ "judge": "claude-haiku-5-5 (all four answers graded together, anonymised)",
+ "setups": {
+  "v0.9.12 Jev": "writer + answers Claude Haiku 5.5, System One Jev",
+  "v0.9.12 Haiku": "writer + answers Claude Haiku 5.5, System One Claude Haiku 5.5",
+  "v0.8 Jev (site)": "saved answers: writer + answers Muse Spark 1.3, System One Jev (Sep 2026)",
+  "v0.9b Jev (site)": "saved answers: writer + answers Muse Spark 1.3, System One Jev (Oct 2026)"
+ },
+ "accuracy": {
+  "v0.9.12 Jev": 48.5,
+  "v0.9.12 Haiku": 53.0,
+  "v0.8 Jev (site)": 59.5,
+  "v0.9b Jev (site)": 60.5
+ },
+ "by_category": {
+  "v0.9.12 Jev": {
+   "multi-hop": 40.0,
+   "temporal": 58.0,
+   "open-domain": 24.0,
+   "single-hop": 72.0
+  },
+  "v0.9.12 Haiku": {
+   "multi-hop": 40.0,
+   "temporal": 74.0,
+   "open-domain": 26.0,
+   "single-hop": 72.0
+  },
+  "v0.8 Jev (site)": {
+   "multi-hop": 56.0,
+   "temporal": 80.0,
+   "open-domain": 22.0,
+   "single-hop": 80.0
+  },
+  "v0.9b Jev (site)": {
+   "multi-hop": 54.0,
+   "temporal": 80.0,
+   "open-domain": 30.0,
+   "single-hop": 78.0
+  }
+ },
+ "ctx_tokens": {
+  "v0.9.12 Jev": 611,
+  "v0.9.12 Haiku": 2269,
+  "v0.8 Jev (site)": 602,
+  "v0.9b Jev (site)": 611
+ },
+ "not_mentioned": {
+  "v0.9.12 Jev": 42,
+  "v0.9.12 Haiku": 50,
+  "v0.8 Jev (site)": 46,
+  "v0.9b Jev (site)": 43
+ },
+ "facts": {
+  "jev": {
+   "0": 130,
+   "1": 105,
+   "2": 194,
+   "3": 147,
+   "4": 171,
+   "5": 148,
+   "6": 177,
+   "7": 182,
+   "8": 146,
+   "9": 148
+  },
+  "llm": {
+   "0": 147,
+   "1": 129,
+   "2": 213,
+   "3": 189,
+   "4": 205,
+   "5": 201,
+   "6": 190,
+   "7": 210,
+   "8": 172,
+   "9": 166
+  }
+ },
+ "calls": {
+  "jev": {
+   "haiku-writer:calls": 338,
+   "haiku-writer:in_chars": 1528229,
+   "haiku-answer:calls": 199,
+   "haiku-answer:in_chars": 583603,
+   "haiku-answer:cached": 1
+  },
+  "llm": {
+   "haiku-answer:cached": 50,
+   "haiku-answer:calls": 150,
+   "haiku-answer:in_chars": 1451370
+  }
+ }
+}
