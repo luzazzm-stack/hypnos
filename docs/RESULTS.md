@@ -49,6 +49,44 @@ The harness, all per-question results and the call cache are in [`benchmark/sess
   - keyword search over the raw turns, top 10
   - (a full-context upper bound was planned but not run, to stay within the free Muse quota)
 
+### 7 systems incl. Hy-Memory 2.0, answered and graded by Claude Opus 5.5 (2026-12-14)
+
+Same 200 questions and the same 7 systems as the Haiku run below, with Hy-Memory 2.0 added (Tencent, hy-memory 2.0.17, Apache-2.0, mode pro). Each system's saved memory or context from the Haiku run was reused. **Claude Opus 5.5** (medium effort) answers every question with the same prompt, then grades all 7 answers to a question together, anonymised. "Whole conversation" gives the model the full chat, so it is the ceiling, not a memory system.
+
+| | Whole conv. (ceiling) | Hypnos v0.9.13 (Jev) | Hy-Memory 2.0 | Mem0 | Hypnos v0.9.13, no Jev | GBrain | Keyword |
+|---|---|---|---|---|---|---|---|
+| Overall | 90.0% | 77.0% | 75.5% | 75.0% | 71.5% | 70.5% | 50.5% |
+| Multi-hop | 86% | 68% | 70% | 64% | 56% | 50% | 18% |
+| Temporal | 98% | 90% | 80% | 92% | 86% | 88% | 72% |
+| Single-hop | 100% | 90% | 90% | 84% | 82% | 90% | 68% |
+| Open-domain | 76% | 60% | 62% | 60% | 62% | 54% | 44% |
+| "Not mentioned" answers | 6 | 19 | 24 | 15 | 20 | 20 | 59 |
+| Context per question | ~22,419 tokens | ~923 tokens | ~1,484 tokens | ~999 tokens | ~2,272 tokens | ~3,982 tokens | ~384 tokens |
+
+**What this shows:**
+- With Jev, Hypnos is first of the memory systems (77.0%) and uses the fewest tokens (923). Its lead over Hy-Memory 2.0 (75.5%) and Mem0 (75.0%) is small. Grading noise is about ±2-3 points.
+- Without Jev (Claude Haiku 5.5 doing the checks), Hypnos scores 71.5%, behind Hy-Memory 2.0 and Mem0.
+- In the Haiku run below, Hy-Memory 2.0 was last of the memory systems (51.5%). With Opus it is second.
+- The Opus run changed both the answering model and the grader. Compare systems within a run, not across runs.
+
+Harness: `benchmark/locomo/compare/run_opus_all.py`. The Hy-Memory 2.0 context builder is `benchmark/locomo/compare/hymem/run_hymem.py`. Results: `benchmark/locomo/compare/results/report_opusall.json`.
+
+### The same 7 systems, all by Claude Haiku 5.5 (2026-12-14)
+
+**Claude Haiku 5.5** writes the memory (Hypnos' fact writer, Mem0's extraction, Hy-Memory 2.0's writer), answers, and grades all 7 answers to a question together, anonymised.
+
+| | Whole conv. (ceiling) | Hypnos v0.9.13 (Jev) | Hy-Memory 2.0 | Mem0 | Hypnos v0.9.13, no Jev | GBrain | Keyword |
+|---|---|---|---|---|---|---|---|
+| Overall | 61.5% | 56.5% | 51.5% | 55.5% | 56.5% | 57.0% | 36.0% |
+| Multi-hop | 68% | 50% | 44% | 44% | 44% | 38% | 10% |
+| Temporal | 84% | 88% | 72% | 78% | 82% | 76% | 56% |
+| Single-hop | 66% | 68% | 68% | 74% | 72% | 88% | 58% |
+| Open-domain | 28% | 20% | 22% | 26% | 28% | 26% | 20% |
+| "Not mentioned" answers | 51 | 43 | 52 | 41 | 48 | 46 | 76 |
+| Context per question | ~22,419 tokens | ~923 tokens | ~1,484 tokens | ~998 tokens | ~2,272 tokens | ~3,982 tokens | ~384 tokens |
+
+GBrain (57.0%) is first of the memory systems in this run. Hypnos with Jev and without Jev both score 56.5% and Mem0 scores 55.5%: all four are within 1.5 points, inside the grading noise. Hypnos scored 59.0% in the 13 December run below. There a different group of answers was graded together (5 systems there, 7 here). Harness: `benchmark/locomo/compare/run_hymem_grade.py`. Results: `benchmark/locomo/compare/results/report_hymem.json`.
+
 ### v0.9.13 vs Mem0, GBrain and keyword search, all by Claude Haiku 5.5 (2026-12-13)
 
 Same 200 questions. One setup for every system: **Claude Haiku 5.5** builds the memory (Hypnos' fact writer and Mem0's extraction), answers with the same prompt, and grades all answers to a question together, anonymised. GBrain builds without a model; keyword search reads the raw chat. Hypnos uses Jev for its checks; "no Jev" uses Claude Haiku 5.5 for them.

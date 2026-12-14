@@ -140,6 +140,8 @@ Writing facts and summaries needs an LLM. Hypnos isn't tied to one: setup lists 
 | GBrain 0.59 | 67% | 38% | 88% | **90%** | 52% | ~3,980 tokens |
 | Keyword search | 46.5% | 12% | 70% | 62% | 42% | ~380 tokens |
 
+**Latest (14 Dec 2026): 7 systems, answered and graded by Claude Opus 5.5.** Whole conversation 90.0% (ceiling), Hypnos v0.9.13 with Jev **77.0%** (~923 tokens), Hy-Memory 2.0 75.5% (~1,484), Mem0 75.0% (~999), Hypnos without Jev 71.5% (~2,272), GBrain 70.5% (~3,982), keyword search 50.5% (~384). With Jev, Hypnos is first of the memory systems and uses the fewest tokens, but the lead over Hy-Memory 2.0 and Mem0 is small (grading noise about ±2-3 points). Without Jev (Claude Haiku 5.5 doing the checks) it is behind both. In the same 7-system run by Claude Haiku 5.5, Hy-Memory 2.0 was last of the memory systems (51.5%). The Opus run changed both the answerer and the grader, so compare systems within a run, not across runs. Details: [docs/RESULTS.md](docs/RESULTS.md).
+
 **Version by version**, same 200 LoCoMo questions answered by a small free model (**Muse Spark 1.3**), graded by **Claude Haiku**. Compare rows within a run:
 
 | Version | LoCoMo | Memory per question | What changed |
@@ -149,6 +151,7 @@ Writing facts and summaries needs an LLM. Hypnos isn't tied to one: setup lists 
 | v0.7 | 53% | ~3,100 tokens | evidence-first recall; ahead of Mem0 (51%) and GBrain (51%) in the same run |
 | v0.8 | 55% | ~600 tokens | System One routes each question to the smallest context that answers |
 | v0.9 | 60.5% (v0.8: 60.5% in the same run) | ~611 tokens | one-line install, any agent, any model, fast cleanup, parallel sleep, runs only while an agent is open. A first try with extra date instructions scored 47% and was reverted. |
+| v0.9.13, 14 Dec | 77.0% with Jev (71.5% without Jev; Hy-Memory 2.0 75.5%, Mem0 75.0%, GBrain 70.5%; all by Claude Opus 5.5, a different scale from the other rows) | ~923 tokens | same code as the row below, 7 systems incl. Hy-Memory 2.0; the lead over Hy-Memory 2.0 and Mem0 is small |
 | v0.9.13 | 59.0% (Mem0 56.0%, GBrain 57.5%, all by Claude Haiku 5.5) | ~923 tokens | relative dates worked out in code, messages read with the one they answer; rules for every project wait for your OK; an agent's or tool's words are never saved as what the user wants; faster start |
 | v0.9.10 | not re-run yet | | memory keeps saving when the Claude limit runs out (free Groq / Gemini / OpenRouter writers, a limited one rests until its reset), your rules come first at chat start and the start text is about 40% smaller (capped at 9,000 characters), the other-chats note is one line with no prompt text, cleaner error log |
 | v0.9.9 | not re-run yet | | learns the chat before /compact, gives its facts back after, shows summary/memory clashes, pauses end after 12 h, failing sleeps reported |

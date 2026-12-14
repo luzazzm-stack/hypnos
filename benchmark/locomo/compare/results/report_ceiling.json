@@ -1,0 +1,56 @@
+{
+ "accuracy": {
+  "Whole conversation": 62.0,
+  "Hypnos v0.9.13 (Jev)": 57.0,
+  "Hypnos v0.9.13 (no Jev)": 57.0,
+  "Mem0": 55.5,
+  "GBrain": 58.0,
+  "keyword": 37.0
+ },
+ "by_category": {
+  "Whole conversation": {
+   "multi-hop": 74.0,
+   "temporal": 82.0,
+   "open-domain": 26.0,
+   "single-hop": 66.0
+  },
+  "Hypnos v0.9.13 (Jev)": {
+   "multi-hop": 52.0,
+   "temporal": 84.0,
+   "open-domain": 20.0,
+   "single-hop": 72.0
+  },
+  "Hypnos v0.9.13 (no Jev)": {
+   "multi-hop": 46.0,
+   "temporal": 84.0,
+   "open-domain": 26.0,
+   "single-hop": 72.0
+  },
+  "Mem0": {
+   "multi-hop": 44.0,
+   "temporal": 80.0,
+   "open-domain": 24.0,
+   "single-hop": 74.0
+  },
+  "GBrain": {
+   "multi-hop": 42.0,
+   "temporal": 78.0,
+   "open-domain": 26.0,
+   "single-hop": 86.0
+  },
+  "keyword": {
+   "multi-hop": 16.0,
+   "temporal": 52.0,
+   "open-domain": 22.0,
+   "single-hop": 58.0
+  }
+ },
+ "ctx_tokens": {
+  "Whole conversation": 22419,
+  "Hypnos v0.9.13 (Jev)": 923,
+  "Hypnos v0.9.13 (no Jev)": 2272,
+  "Mem0": 998,
+  "GBrain": 3982,
+  "keyword": 384
+ }
+}
