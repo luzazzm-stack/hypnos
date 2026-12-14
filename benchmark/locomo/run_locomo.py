@@ -76,7 +76,6 @@ class HaikuJudge(Writer):
         for attempt in range(4):
             # lean call: tiny system prompt, no tools, no hooks, no MCP, no saved session (~$0.0006 instead of ~$0.026)
             p = subprocess.run(['claude', '-p', '--model', os.environ.get('JUDGE_MODEL', 'claude-haiku-5-5'), '--output-format', 'json',
-                                *(['--effort', os.environ['JUDGE_EFFORT']] if os.environ.get('JUDGE_EFFORT') else []),
                                 '--system-prompt', 'You grade answers. Reply only with what is asked.', '--tools', '',
                                 '--disable-slash-commands', '--no-session-persistence', '--strict-mcp-config',
                                 '--settings', '{"disableAllHooks": true}'], input=body, env=env,
