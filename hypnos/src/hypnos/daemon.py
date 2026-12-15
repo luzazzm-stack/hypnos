@@ -335,7 +335,7 @@ class Service:
         """The rule file whose line already says `claim`: most of the claim's words in one line, or (vectors on) nearly
         the same meaning. A miss only means the rule is treated as new (it waits for the OK when rules_need_ok is on)."""
         from .engine import _words
-        filler = {'user', 'luza', 'wants', 'want', 'assistant', 'agent', 'claude', 'must', 'should', 'rule', 'says', 'said'}
+        filler = {'user', 'wants', 'want', 'assistant', 'agent', 'claude', 'must', 'should', 'rule', 'says', 'said'}
         wa = _words(claim) - filler
         if not wa or not lines:
             return ''
