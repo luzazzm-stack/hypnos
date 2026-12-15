@@ -88,7 +88,10 @@ def main():
 
     space = current_space()
     profile = os.environ.get('HYPNOS_PROFILE', 'coding')
-    base = {'space': space, 'profile': profile, 'session': os.environ.get('HYPNOS_SESSION', 'mcp')}
+    # v0.9.14: use the calling chat's own id (Claude Code sets CLAUDE_CODE_SESSION_ID), so recall does not mark that chat's own
+    # facts as "from another session" and the chat is not counted twice as an open chat. 'mcp' only when no id is known.
+    base = {'space': space, 'profile': profile,
+            'session': os.environ.get('HYPNOS_SESSION') or os.environ.get('CLAUDE_CODE_SESSION_ID') or 'mcp'}
     # v0.9.8 fix (23 Nov): don't wait for the memory service before answering the client. Starting it can take 5-10 s, and clients
     # such as opencode give up on a server that is silent that long. The check-in thread starts it in the background,
     # and a tool call that finds it down starts it then.

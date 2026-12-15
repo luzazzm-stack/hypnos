@@ -1,5 +1,10 @@
 # Changelog
 
+## v0.9.14: memory searches know which chat asked: 2026-12-15
+
+- **A chat's own facts are no longer marked "from another session".** A memory search made through the memory tools now carries the calling chat's own id (Claude Code's `CLAUDE_CODE_SESSION_ID`, or `HYPNOS_SESSION`). Before, it was sent as `mcp`, so the chat's own earlier facts were labelled as another chat's.
+- **The open-chats count is right.** A memory-tool call with no chat id is no longer counted as an open chat, so "N other chats are open" is no longer one too high.
+
 ## v0.9.13: back in first place on LoCoMo, rules wait for your OK: 2026-12-13
 
 - **Relative dates are worked out in code** (`resolve_dates`). Recall adds the date that "yesterday", "last Friday", "the week before this chat" or "3 weeks ago" means, from the day the message was written (your local day; `date_timezone = "UTC"` for stored times that are already the speaker's clock). Nothing is rewritten or stored; the note is added when a context is put together. LoCoMo temporal questions: 58% to 88%.

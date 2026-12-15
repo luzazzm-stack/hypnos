@@ -335,7 +335,7 @@ class Service:
         """The rule file whose line already says `claim`: most of the claim's words in one line, or (vectors on) nearly
         the same meaning. A miss only means the rule is treated as new (it waits for the OK when rules_need_ok is on)."""
         from .engine import _words
-        filler = {'user', 'wants', 'want', 'assistant', 'agent', 'claude', 'must', 'should', 'rule', 'says', 'said'}
+        filler = {'user', 'luza', 'wants', 'want', 'assistant', 'agent', 'claude', 'must', 'should', 'rule', 'says', 'said'}
         wa = _words(claim) - filler
         if not wa or not lines:
             return ''
@@ -444,7 +444,7 @@ class Service:
                 self.sleep_async(space, profile, session)
 
     def touch(self, space, session):
-        if session:
+        if session and session != 'mcp':                   # v0.9.14: an MCP call with no chat id is not an open chat
             self.seen[(space, session)] = time.time()
 
     def live_sessions(self, space, minutes=IDLE_SLEEP_MINUTES):
