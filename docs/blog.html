@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{var t=localStorage.getItem('arch-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <title>Building Hypnos</title>
 <meta name="author" content="Luza Maharjan">
 <meta name="copyright" content="© 2026 Luza Maharjan. MIT License.">
-<meta name="description" content="How I built Hypnos, a human-like memory for AI coding agents, from v0.1 to v0.9.13, with every benchmark against Mem0, GBrain and my own earlier versions.">
+<meta name="description" content="How I built Hypnos, a human-like memory for AI coding agents, from v0.1 to v0.9.14, with every benchmark against Mem0, GBrain and my own earlier versions.">
 <meta property="og:title" content="Building Hypnos: memory for AI agents that sleeps on it">
-<meta property="og:description" content="Nine versions, three releases from daily use, every benchmark, including the one where a new version lost by 10 points.">
+<meta property="og:description" content="Nine versions, eight releases from daily use and fixes, every benchmark, including the one where a new version lost by 10 points.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -32,11 +33,6 @@
 *, *::before, *::after { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 17px; line-height: 1.7; -webkit-text-size-adjust: 100%; }
 .wrap { max-width: 720px; margin: 0 auto; padding: 0 16px; }
-nav { border-bottom: 1px solid var(--line); }
-nav .wrap { display: flex; gap: 18px; align-items: center; height: 56px; font-size: 14px; flex-wrap: wrap; }
-nav a { color: var(--muted); text-decoration: none; }
-nav a:hover, nav a.on { color: var(--text); }
-nav b { margin-right: auto; font-weight: 600; }
 header { padding: 56px 0 24px; }
 .kicker { font-family: var(--mono); font-size: 13px; color: var(--muted); }
 h1 { font-size: clamp(32px, 7vw, 48px); line-height: 1.08; letter-spacing: -0.03em; margin: 10px 0 16px; }
@@ -70,22 +66,191 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 48
   .bar { grid-template-columns: 104px 1fr 48px; font-size: 13px; }
   body { font-size: 16px; }
 }
+
+/* ===== shared polish (same rules as architecture.html and benchmarks.html, blog selector names) ===== */
+:root { color-scheme: light dark; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+.wrap { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+body { padding-bottom: env(safe-area-inset-bottom, 0px); }
+:focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 6px; }
+.skip { position: absolute; left: 12px; top: -64px; z-index: 50; padding: 10px 14px; border-radius: 8px; background: var(--text); color: var(--bg); font-weight: 600; text-decoration: none; }
+.skip:focus { top: calc(env(safe-area-inset-top, 0px) + 8px); }
+main:focus { outline: none; }
+::selection { background: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--text); }
+h1, h2, h3 { text-wrap: balance; }
+p, li, dd { text-wrap: pretty; }
+:not(pre) > code { overflow-wrap: anywhere; }
+th, td, .bar .v { font-variant-numeric: tabular-nums; }
+main > p, main > ul, main > ol, .box p { max-width: 68ch; }
+/* ===== end shared polish ===== */
+</style>
+<style>
+/* Article-only refinements. Shared tokens, nav, header and theme rules stay above. */
+main h1, main h2, main h3 { text-wrap: balance; }
+main p, main li { text-wrap: pretty; }
+main a { text-underline-offset: 0.18em; text-decoration-thickness: 1px; }
+main a:hover { text-decoration-thickness: 2px; }
+main a:focus-visible, .scroll:focus-visible, pre:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 4px; }
+main ul { margin: 0 0 22px; padding-left: 1.25em; }
+main li { margin: 0 0 10px; padding-left: 0.2em; }
+main li::marker { color: var(--muted); }
+h3 { margin-top: 36px; }
+td, th { font-variant-numeric: tabular-nums; }
+.scroll { margin-bottom: 26px; }
+.scroll + p { margin-top: 0; }
+.scroll + .note { margin-top: -14px; }
+th { color: var(--muted); font-size: 13px; font-weight: 500; }
+.bar .f { background: color-mix(in srgb, var(--muted) 80%, var(--panel-2)); }
+.bar.me .f { background: var(--accent); }
+.bar .v { font-variant-numeric: tabular-nums; }
+.cmp th, .cmp td { white-space: normal; vertical-align: top; }
+.cmp td:not(:first-child), .cmp th:not(:first-child) { text-align: right; }
+.log td:nth-child(3) { white-space: normal; min-width: 280px; line-height: 1.5; }
+.log td:nth-child(1) { font-weight: 600; }
+.log td:nth-child(2) { color: var(--muted); }
+.log tr.me td:nth-child(2), .log tr.me td:nth-child(3) { font-weight: 400; }
+.wide th:first-child, .wide td:first-child { position: sticky; left: 0; z-index: 1; background: var(--bg); box-shadow: 1px 0 0 var(--line); }
+.wide th:first-child { background: var(--panel); }
+.wide tr.me td:first-child { background: linear-gradient(var(--accent-bg), var(--accent-bg)), var(--bg); }
+@media (max-width: 560px) {
+  h2 { margin-top: 44px; }
+  .log table, .log tbody, .log tr, .log td { display: block; }
+  .log thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .log tr { display: grid; grid-template-columns: auto 1fr; column-gap: 12px; padding: 10px 12px; border-bottom: 1px solid var(--line); }
+  .log tr:last-child { border-bottom: 0; }
+  .log td { padding: 0; border: 0; white-space: normal; min-width: 0; }
+  .log td:nth-child(2) { font-size: 14px; align-self: baseline; }
+  .log td:nth-child(3) { grid-column: 1 / -1; margin-top: 2px; }
+  .log tr.me { background: var(--accent-bg); }
+  .log tr.me td { background: none; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; }
+}
+
+/* layout QA: same left edge as the nav bar, same table look and emphasis as the other pages */
+.wrap { padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+h3 { font-weight: 600; }
+.kicker .nw { white-space: nowrap; }
+.scroll { border-radius: 16px; }
+th { font-weight: 600; }
+footer { margin-top: 88px; padding: 0 0 56px; border-top: 0; }
+footer > .wrap::before { content: ""; display: block; margin-bottom: 24px; border-top: 1px solid var(--line); }
+th.n, td.n { text-align: right; }
+tr.me td { font-weight: 400; }
+.wide th { vertical-align: bottom; }
+.wide th:last-child { white-space: normal; }
+.wide th, .wide td { padding-left: 10px; padding-right: 10px; }
+</style>
+<style id="site-nav">
+/* ===== site nav and contents (identical block on architecture.html, benchmarks.html and blog.html) ===== */
+html { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 68px); }
+.sitebar, .tocbar { background: var(--bg); border-bottom: 1px solid var(--line); font-family: var(--sans); font-size: 14px; line-height: 1.4; }
+.sb-in { box-sizing: border-box; max-width: 1040px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.sitebar { position: relative; z-index: 30; padding-top: env(safe-area-inset-top, 0px); }
+.sitebar .sb-in { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+.sb-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 56px; margin-right: auto; color: var(--text); font-size: 16px; font-weight: 700; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
+.sb-mark { flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--text); color: var(--bg); display: grid; place-items: center; }
+.sb-ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.sb-ic.lg { width: 20px; height: 20px; }
+.sb-theme { order: 2; flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--text); cursor: pointer; }
+.sb-theme:hover { background: var(--panel-2); }
+.sb-links { order: 3; flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; gap: 0; margin: 0 -8px; padding-bottom: 6px; }
+.sb-links a, .sb-more > summary { box-sizing: border-box; display: inline-flex; align-items: center; min-height: 40px; padding: 0 8px; border-radius: 8px; color: var(--muted); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.sb-links a:hover, .sb-more > summary:hover, .sb-more[open] > summary { color: var(--text); background: var(--panel-2); }
+.sb-links a[aria-current="page"] { color: var(--text); background: var(--panel-2); }
+.sb-more { position: relative; }
+.sb-more > summary { list-style: none; gap: 4px; }
+.sb-more > summary::-webkit-details-marker { display: none; }
+.sb-more[open] .sb-chev, .toc[open] .sb-chev { transform: rotate(180deg); }
+.sb-chev { width: 14px; height: 14px; transition: transform .18s ease-out; }
+.sb-more-panel { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; min-width: 150px; display: grid; padding: 6px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--bg); box-shadow: 0 8px 24px rgba(0, 0, 0, .14); }
+.sb-more-panel a { font-size: 14px; }
+@media (min-width: 420px) { .sb-more { display: none; } }
+@media (max-width: 419.98px) { .sb-links a.sb-x { display: none; } }
+@media (min-width: 420px) { .sb-links { margin: 0 -10px; } .sb-links a { font-size: 14px; padding: 0 10px; } }
+
+.tocbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 29; }
+.tocbar .sb-in { position: relative; }
+.toc > summary { list-style: none; display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-weight: 500; color: var(--muted); }
+.toc > summary::-webkit-details-marker { display: none; }
+.toc > summary:hover .toc-l { text-decoration: underline; text-underline-offset: 3px; }
+.toc-l { flex: none; color: var(--text); font-weight: 600; }
+.toc-l .long { display: none; }
+.toc-cur { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toc-cur:not(:empty)::before { content: "\00b7\00a0\00a0"; }
+.toc-list { position: absolute; left: max(20px, env(safe-area-inset-left, 0px)); right: max(20px, env(safe-area-inset-right, 0px)); top: calc(100% + 1px); z-index: 5; margin: 0; padding: 8px; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 8px; max-height: min(70vh, 560px); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--bg); box-shadow: 0 12px 32px rgba(0, 0, 0, .16); }
+.toc-list li { margin: 0; }
+.toc-list a { display: flex; align-items: center; min-height: 40px; padding: 4px 12px; border-radius: 8px; color: var(--muted); font-size: 14px; font-weight: 500; line-height: 1.3; text-decoration: none; }
+.toc-list a:hover { color: var(--text); background: var(--panel-2); }
+.toc-list a[aria-current] { color: var(--text); background: var(--panel-2); font-weight: 600; }
+.sitebar :focus-visible, .tocbar :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 8px; }
+
+@media (min-width: 640px) {
+  html { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 120px); }
+  .sitebar { position: sticky; top: 0; flex-wrap: nowrap; }
+  .sitebar .sb-in { flex-wrap: nowrap; column-gap: 12px; min-height: 56px; }
+  .sb-theme { order: 0; }
+  .sb-links { order: 0; flex: none; margin: 0 4px 0 0; padding-bottom: 0; justify-content: flex-start; gap: 2px; }
+  .tocbar { top: calc(56px + env(safe-area-inset-top, 0px)); }
+  .toc-l .long { display: inline; }
+  .toc-l .short { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .sb-chev { transition: none; } }
+/* ===== end site nav and contents ===== */
 </style>
 </head>
 <body>
-<nav><div class="wrap"><b>Hypnos</b><a href="index.html">Architecture</a><a href="benchmarks.html">Benchmarks</a><a class="on" href="blog.html">Blog</a><a href="https://github.com/luzazzm-stack/hypnos">GitHub</a></div></nav>
-<main class="wrap">
+<a class="skip" href="#main">Skip to content</a>
+<div class="sitebar">
+  <div class="sb-in">
+    <a class="sb-brand" href="architecture.html"><span class="sb-mark"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span><span>Hypnos</span></a>
+    <nav class="sb-links" aria-label="Site">
+      <a href="architecture.html">Architecture</a>
+      <a href="benchmarks.html">Benchmarks</a>
+      <a href="blog.html" aria-current="page">Blog</a>
+      <a class="sb-x" href="architecture.html#install">Install</a>
+      <a class="sb-x" href="https://github.com/luzazzm-stack/hypnos">GitHub</a>
+      <details class="sb-more"><summary>More<svg class="sb-ic sb-chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"/></svg></summary><div class="sb-more-panel"><a href="architecture.html#install">Install</a><a href="https://github.com/luzazzm-stack/hypnos">GitHub</a></div></details>
+    </nav>
+    <button class="sb-theme" id="theme" type="button" aria-label="Switch between black and white theme" title="Switch theme"><svg class="sb-ic lg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg></button>
+  </div>
+</div>
+<div class="tocbar">
+  <div class="sb-in">
+    <details class="toc" id="toc">
+      <summary><span class="toc-l"><span class="long">On this page</span><span class="short">Contents</span></span><span class="toc-cur" id="toc-cur"></span><svg class="sb-ic sb-chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"/></svg></summary>
+      <ul class="toc-list">
+        <li><a href="#idea">The idea</a></li>
+        <li><a href="#versions">Versions</a></li>
+        <li><a href="#bench-own">Benchmark 1: coding sessions</a></li>
+        <li><a href="#bench-locomo">Benchmark 2: LoCoMo</a></li>
+        <li><a href="#ten-points">The ten-point loss</a></li>
+        <li><a href="#v09">What v0.9 adds</a></li>
+        <li><a href="#v0910">v0.9.10: limit runs out</a></li>
+        <li><a href="#v099">v0.9.9: after /compact</a></li>
+        <li><a href="#v098">v0.9.8: start with what you have</a></li>
+        <li><a href="#v097">v0.9.7: three weeks of use</a></li>
+        <li><a href="#v096">v0.9.6: a billion tokens</a></li>
+        <li><a href="#v095">v0.9.5: the first day</a></li>
+        <li><a href="#not-shipped">Tested, not shipped</a></li>
+        <li><a href="#caveats">What the numbers don't show</a></li>
+        <li><a href="#try-it">Try it</a></li>
+      </ul>
+    </details>
+  </div>
+</div>
+<main class="wrap" id="main" tabindex="-1">
 <header>
-  <div class="kicker">October 2026, updated 11 November 2026 · Luza Maharjan</div>
+  <div class="kicker">October 2026, <span class="nw">updated 15 December 2026</span> <span class="nw">· Luza Maharjan</span></div>
   <h1>Building Hypnos: memory for AI agents that sleeps on it</h1>
-  <p class="lede">Nine versions in three weeks, three releases from daily use since, every benchmark I ran, and the one where a new version lost by ten points.</p>
+  <p class="lede">Nine versions in three weeks, eight releases from daily use and fixes since, every benchmark I ran, and the one where a new version lost by ten points.</p>
 </header>
 
 <p>I run a lot of coding agents, often five or six opencode sessions and a few Claude Code sessions at the same time, on a laptop with 7.5 GB of RAM. Every new session starts knowing nothing about the ones before it, so the same ports, folders and decisions get explained again.</p>
 
 <p>I wanted a memory that saves only what was actually said, with a quote to prove it, hands back as little text as possible, and lets me see where every memory came from. So I started writing my own. It's called Hypnos now. For most of its life it was called agentmem, and you'll see that name in older results.</p>
 
-<h2>The idea: copy how people remember</h2>
+<h2 id="idea">The idea: copy how people remember</h2>
 
 <p>People don't save everything they hear as a permanent fact. During the day you notice things. At night, while you sleep, your brain sorts them: what mattered gets kept, what changed gets updated, the rest fades. The next morning you don't replay the whole day. Something reminds you, and the right memory comes back.</p>
 
@@ -101,9 +266,9 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 48
 
 <p>Most of the decisions in a memory system are yes/no or pick-one questions. Does this quote support this claim? Does the new fact replace the old one? Is this memory relevant to the question? Asking a chat model these costs a full LLM call each time. A System One model, like <a href="https://typesafe.ai">Jev</a> or the open-weights <a href="https://laya-ai.com">Laya</a>, answers them in one fast step instead of writing text. In my tests Jev made these calls 7 to 15 times faster than the chat model and agreed with it 76 to 90% of the time. Without one, Hypnos still works. The memory model you pick does those checks while saving, a little more accurately in places, but with more tokens.</p>
 
-<h2>Nine versions, and three releases from real use</h2>
+<h2 id="versions">Nine versions, and eight releases from real use</h2>
 
-<div class="scroll"><table>
+<div class="scroll log" role="region" aria-label="Version history" tabindex="0"><table>
 <thead><tr><th>Version</th><th>Date</th><th>What changed</th></tr></thead>
 <tbody>
 <tr><td>v0.1</td><td>Sep 21</td><td>First design: memory linked to evidence, with sleep</td></tr>
@@ -118,19 +283,20 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 48
 <tr class="me"><td>v0.9.5</td><td>Oct 16</td><td>Fixes from a day of real use: never a duplicate, small memory, housekeeping stays out of memory</td></tr>
 <tr class="me"><td>v0.9.6</td><td>Oct 19</td><td>Smaller chats: less memory per message, never repeated, a long-chat notice</td></tr>
 <tr class="me"><td>v0.9.7</td><td>Nov 10</td><td>Your rules reach every project, opencode v2, MIT License</td></tr>
-<tr class="me"><td>v0.9.13</td><td>Dec 13</td><td>Back in first place on LoCoMo (59.0% vs GBrain 57.5%, Mem0 56.0%, all by Claude Haiku 5.5): relative dates worked out in code, messages read with the one they answer; rules wait for your OK</td></tr>
-<tr><td>v0.9.10</td><td>Nov 26</td><td>Memory keeps saving when the Claude limit runs out (free fallback models); your rules come first at chat start; a smaller start text; one-line other-chats note</td></tr>
-<tr class="me"><td>v0.9.9</td><td>Nov 26</td><td>Memory learns the chat before /compact and gives its facts back after; summary/memory clashes shown; pauses end after 12 h; failing sleeps reported</td></tr>
 <tr class="me"><td>v0.9.8</td><td>Nov 11</td><td>Import past chats and files; stated vs inferred facts; missing files flagged</td></tr>
+<tr class="me"><td>v0.9.9</td><td>Nov 26</td><td>Memory learns the chat before /compact and gives its facts back after; summary/memory clashes shown; pauses end after 12 h; failing sleeps reported</td></tr>
+<tr class="me"><td>v0.9.10</td><td>Nov 26</td><td>Memory keeps saving when the Claude limit runs out (free fallback models); your rules come first at chat start; a smaller start text; one-line other-chats note</td></tr>
+<tr class="me"><td>v0.9.13</td><td>Dec 13</td><td>Relative dates worked out in code, messages read with the one they answer; rules wait for your OK. LoCoMo, 13 Dec, all by Claude Haiku 5.5: 59.0% vs GBrain 57.5%, Mem0 56.0%. LoCoMo, 14 Dec, Claude Opus 5.5 answering and grading: 77.0% with Jev, first of the memory systems, ~923 tokens</td></tr>
+<tr class="me"><td>v0.9.14</td><td>Dec 15</td><td>Bug fix only; not re-benchmarked (the results here are v0.9.13)</td></tr>
 </tbody></table></div>
 
 <p>v0.1 and v0.2 were designs on paper, so they have no scores. Everything from v0.3 on was measured.</p>
 
-<h2>Benchmark 1: my own coding sessions</h2>
+<h2 id="bench-own">Benchmark 1: my own coding sessions</h2>
 
 <p>The first test used my real work. I took 15 Claude Code sessions and wrote 60 questions about them, each answerable by an exact quote, such as "what port did we move the dev server to?" Muse Spark 1.3 built the memory, answered and graded; Muse Spark 1.2 re-checked the grading and agreed on 99% of answers.</p>
 
-<div class="bars" role="img" aria-label="Accuracy on 60 questions from my own sessions">
+<div class="bars" role="group" aria-label="Accuracy on 60 questions from my own sessions">
   <div class="bar me"><span>Hypnos v0.6</span><div class="t"><div class="f" style="width:96%"></div></div><span class="v">96%</span></div>
   <div class="bar"><span>Keyword search</span><div class="t"><div class="f" style="width:90%"></div></div><span class="v">90%</span></div>
   <div class="bar me"><span>Hypnos v0.5</span><div class="t"><div class="f" style="width:90%"></div></div><span class="v">90%</span></div>
@@ -143,39 +309,55 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 48
 
 <p class="note">Be careful with this one: I designed v0.4 to v0.6 after seeing where earlier versions failed on these same questions, so these numbers flatter me. That's why the rest of this post uses a public benchmark.</p>
 
-<h2>Benchmark 2: LoCoMo, against Mem0 and GBrain</h2>
+<h2 id="bench-locomo">Benchmark 2: LoCoMo, against Mem0 and GBrain</h2>
 
 <p><a href="https://github.com/snap-research/locomo">LoCoMo</a> is a standard test for long-term memory: ten long conversations between two people, with questions about them. I used 200 questions, 50 in each category: single-hop (one fact), multi-hop (join two facts), temporal (when something happened) and open-domain (needs some reasoning).</p>
 
 <p>Every system got the same conversations and the same answering model. The answers for each question were shown to a grader from a different model family, side by side and without names, so it couldn't favour one system.</p>
 
-<h3>Answered by Claude Opus 5.5</h3>
+<h3>Newest: 7 systems, answered and graded by Claude Opus 5.5 (14 December)</h3>
+
+<p>I ran the same 200 questions again with Hy-Memory 2.0 added, an open-source memory system from Tencent. Claude Opus 5.5 answered every question and graded all 7 answers together, without names. Giving the model the whole conversation scored 90.0%, which is the ceiling, not a memory system. Of the memory systems, Hypnos v0.9.13 with Jev came first at 77.0% with about 923 tokens of memory per question. Hy-Memory 2.0 scored 75.5% (about 1,484 tokens) and Mem0 75.0% (about 999). That lead is small: with 200 questions the noise is about 2 to 3 points. Without Jev, Hypnos scored 71.5% and was behind both of them. GBrain scored 70.5% and keyword search 50.5%. This run used a different answering model and grader from the runs below, so compare the rows within a run only.</p>
+
+<div class="bars" role="group" aria-label="LoCoMo accuracy answered and graded by Claude Opus 5.5, 7 systems">
+  <div class="bar"><span>Whole conversation</span><div class="t"><div class="f" style="width:90%"></div></div><span class="v">90.0%</span></div>
+  <div class="bar me"><span>Hypnos v0.9.13 (Jev)</span><div class="t"><div class="f" style="width:77%"></div></div><span class="v">77.0%</span></div>
+  <div class="bar"><span>Hy-Memory 2.0</span><div class="t"><div class="f" style="width:75.5%"></div></div><span class="v">75.5%</span></div>
+  <div class="bar"><span>Mem0</span><div class="t"><div class="f" style="width:75%"></div></div><span class="v">75.0%</span></div>
+  <div class="bar me"><span>Hypnos v0.9.13 (no Jev)</span><div class="t"><div class="f" style="width:71.5%"></div></div><span class="v">71.5%</span></div>
+  <div class="bar"><span>GBrain</span><div class="t"><div class="f" style="width:70.5%"></div></div><span class="v">70.5%</span></div>
+  <div class="bar"><span>Keyword search</span><div class="t"><div class="f" style="width:50.5%"></div></div><span class="v">50.5%</span></div>
+</div>
+
+<p>The same 7 systems with Claude Haiku 5.5 doing all the work scored much closer: whole conversation 61.5%, GBrain 57.0%, Hypnos 56.5% with Jev and 56.5% without, Mem0 55.5%, Hy-Memory 2.0 51.5%, keyword search 36.0%. On 13 December, with 5 systems and the same Haiku setup, Hypnos v0.9.13 scored 59.0%, GBrain 57.5%, Mem0 56.0% and keyword search 37.0%. Every run is on the <a href="benchmarks.html">benchmarks page</a>.</p>
+
+<h3>Answered by Claude Opus 5.5 (29 September)</h3>
 
 <p>This run uses a strong answering model, so the scores sit on roughly the same scale as published LoCoMo numbers. Claude Haiku 4.5 graded.</p>
 
-<div class="bars" role="img" aria-label="LoCoMo accuracy answered by Claude Opus 5.5">
+<div class="bars" role="group" aria-label="LoCoMo accuracy answered by Claude Opus 5.5">
   <div class="bar me"><span>Hypnos v0.8</span><div class="t"><div class="f" style="width:73%"></div></div><span class="v">73%</span></div>
   <div class="bar"><span>Mem0 2.2</span><div class="t"><div class="f" style="width:70%"></div></div><span class="v">70%</span></div>
   <div class="bar"><span>GBrain 0.59</span><div class="t"><div class="f" style="width:67%"></div></div><span class="v">67%</span></div>
   <div class="bar"><span>Keyword search</span><div class="t"><div class="f" style="width:46.5%"></div></div><span class="v">46.5%</span></div>
 </div>
 
-<div class="scroll"><table>
-<thead><tr><th>System</th><th>Overall</th><th>Multi-hop</th><th>Temporal</th><th>Single-hop</th><th>Open-domain</th><th>Memory per question</th></tr></thead>
+<div class="scroll wide" role="region" aria-label="LoCoMo results, answered by Claude Opus 5.5" tabindex="0"><table>
+<thead><tr><th>System</th><th class="n">Overall</th><th class="n">Multi-hop</th><th class="n">Temporal</th><th class="n">Single-hop</th><th class="n">Open-domain</th><th class="n">Memory per question</th></tr></thead>
 <tbody>
-<tr class="me"><td>Hypnos v0.8</td><td>73%</td><td>56%</td><td>92%</td><td>84%</td><td>60%</td><td>~610 tokens</td></tr>
-<tr><td>Mem0 2.2 OSS</td><td>70%</td><td>48%</td><td>88%</td><td>82%</td><td>62%</td><td>~1,130 tokens</td></tr>
-<tr><td>GBrain 0.59</td><td>67%</td><td>38%</td><td>88%</td><td>90%</td><td>52%</td><td>~3,980 tokens</td></tr>
-<tr><td>Keyword search</td><td>46.5%</td><td>12%</td><td>70%</td><td>62%</td><td>42%</td><td>~380 tokens</td></tr>
+<tr class="me"><td>Hypnos v0.8</td><td class="n"><b>73%</b></td><td class="n"><b>56%</b></td><td class="n"><b>92%</b></td><td class="n">84%</td><td class="n">60%</td><td class="n">~610 tokens</td></tr>
+<tr><td>Mem0 2.2 OSS</td><td class="n">70%</td><td class="n">48%</td><td class="n">88%</td><td class="n">82%</td><td class="n"><b>62%</b></td><td class="n">~1,130 tokens</td></tr>
+<tr><td>GBrain 0.59</td><td class="n">67%</td><td class="n">38%</td><td class="n">88%</td><td class="n"><b>90%</b></td><td class="n">52%</td><td class="n">~3,980 tokens</td></tr>
+<tr><td>Keyword search</td><td class="n">46.5%</td><td class="n">12%</td><td class="n">70%</td><td class="n">62%</td><td class="n">42%</td><td class="n">~380 tokens</td></tr>
 </tbody></table></div>
 
-<p>Hypnos came first while giving the model about half the memory text Mem0 did and a sixth of what GBrain did. That matters to me more than the 3 points: every token of memory is paid for on every message.</p>
+<p>In that run Hypnos v0.8 came first while giving the model about half the memory text Mem0 did and a sixth of what GBrain did. That matters to me more than the 3 points: every token of memory is paid for on every message.</p>
 
-<h3>Answered by Muse Spark 1.3, version by version</h3>
+<h3>Answered by Muse Spark 1.3, version by version (28 to 29 September)</h3>
 
 <p>The rest of my LoCoMo runs used Muse Spark 1.3, a small free model, because I ran them many times. A small model scores lower on everything, so these numbers aren't comparable with the Opus table; compare the rows within each run. Claude Haiku graded.</p>
 
-<div class="bars" role="img" aria-label="LoCoMo accuracy answered by Muse Spark 1.3">
+<div class="bars" role="group" aria-label="LoCoMo accuracy answered by Muse Spark 1.3">
   <div class="bar me"><span>Hypnos v0.8</span><div class="t"><div class="f" style="width:55%"></div></div><span class="v">55%</span></div>
   <div class="bar me"><span>Hypnos v0.7</span><div class="t"><div class="f" style="width:53%"></div></div><span class="v">53%</span></div>
   <div class="bar"><span>Mem0 2.2</span><div class="t"><div class="f" style="width:51%"></div></div><span class="v">51%</span></div>
@@ -184,35 +366,35 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 48
   <div class="bar"><span>Keyword search</span><div class="t"><div class="f" style="width:33.5%"></div></div><span class="v">33.5%</span></div>
 </div>
 
-<div class="scroll"><table>
-<thead><tr><th>System</th><th>Overall</th><th>Multi-hop</th><th>Temporal</th><th>Single-hop</th><th>Open-domain</th><th>Memory per question</th></tr></thead>
+<div class="scroll wide" role="region" aria-label="LoCoMo results, answered by Muse Spark 1.3" tabindex="0"><table>
+<thead><tr><th>System</th><th class="n">Overall</th><th class="n">Multi-hop</th><th class="n">Temporal</th><th class="n">Single-hop</th><th class="n">Open-domain</th><th class="n">Memory per question</th></tr></thead>
 <tbody>
-<tr class="me"><td>Hypnos v0.8</td><td>55%</td><td>44%</td><td>78%</td><td>76%</td><td>22%</td><td>~600 tokens</td></tr>
-<tr class="me"><td>Hypnos v0.7</td><td>53%</td><td>40%</td><td>74%</td><td>80%</td><td>18%</td><td>~3,100 tokens</td></tr>
-<tr><td>Mem0 2.2 OSS</td><td>51%</td><td>46%</td><td>66%</td><td>72%</td><td>20%</td><td>~1,100 tokens</td></tr>
-<tr><td>GBrain 0.59</td><td>51%</td><td>32%</td><td>78%</td><td>74%</td><td>20%</td><td>~4,000 tokens</td></tr>
-<tr class="me"><td>Hypnos v0.6</td><td>41%</td><td>28%</td><td>68%</td><td>56%</td><td>12%</td><td>~2,200 tokens</td></tr>
-<tr><td>Keyword search</td><td>33.5%</td><td>8%</td><td>64%</td><td>50%</td><td>12%</td><td>~400 tokens</td></tr>
+<tr class="me"><td>Hypnos v0.8</td><td class="n"><b>55%</b></td><td class="n">44%</td><td class="n"><b>78%</b></td><td class="n">76%</td><td class="n"><b>22%</b></td><td class="n">~600 tokens</td></tr>
+<tr class="me"><td>Hypnos v0.7</td><td class="n">53%</td><td class="n">40%</td><td class="n">74%</td><td class="n"><b>80%</b></td><td class="n">18%</td><td class="n">~3,100 tokens</td></tr>
+<tr><td>Mem0 2.2 OSS</td><td class="n">51%</td><td class="n"><b>46%</b></td><td class="n">66%</td><td class="n">72%</td><td class="n">20%</td><td class="n">~1,100 tokens</td></tr>
+<tr><td>GBrain 0.59</td><td class="n">51%</td><td class="n">32%</td><td class="n"><b>78%</b></td><td class="n">74%</td><td class="n">20%</td><td class="n">~4,000 tokens</td></tr>
+<tr class="me"><td>Hypnos v0.6</td><td class="n">41%</td><td class="n">28%</td><td class="n">68%</td><td class="n">56%</td><td class="n">12%</td><td class="n">~2,200 tokens</td></tr>
+<tr><td>Keyword search</td><td class="n">33.5%</td><td class="n">8%</td><td class="n">64%</td><td class="n">50%</td><td class="n">12%</td><td class="n">~400 tokens</td></tr>
 </tbody></table></div>
 
 <p>The jump from v0.6 to v0.7 changed only how memory is searched; the stored memory was identical. v0.8 then kept the accuracy and cut the memory text from about 3,100 tokens to about 600 per question.</p>
 
-<h2>The time v0.9 lost by ten points</h2>
+<h2 id="ten-points">The time v0.9 lost by ten points</h2>
 
 <p>For v0.9 I wanted better answers about dates. I changed three things. The model that writes facts would see the date on every line of the log. It would turn "yesterday" and "next Friday" into real dates. And the answering model would be told that a later message overrides an earlier one.</p>
 
 <p>It sounded sensible. It scored 47%, against 57.5% for v0.8 in the same run (Muse Spark 1.3 answering, Claude Haiku 5.5 grading). Dates, the thing I was trying to fix, dropped from 80% to 60%.</p>
 
-<div class="scroll"><table>
-<thead><tr><th>Same 200 questions</th><th>v0.8</th><th>v0.9, first try</th><th>v0.9, fixed</th></tr></thead>
+<div class="scroll cmp" role="region" aria-label="v0.8 and v0.9 compared on the same 200 questions" tabindex="0"><table>
+<thead><tr><th>Same 200 questions</th><th class="n">v0.8</th><th class="n">v0.9, first try</th><th class="n">v0.9, fixed</th></tr></thead>
 <tbody>
-<tr><td>Overall</td><td>60.5%</td><td>47.0%</td><td>60.5%</td></tr>
-<tr><td>Single-hop</td><td>84%</td><td>74%</td><td>82%</td></tr>
-<tr><td>Multi-hop</td><td>52%</td><td>32%</td><td>48%</td></tr>
-<tr><td>Temporal</td><td>82%</td><td>60%</td><td>80%</td></tr>
-<tr><td>Open-domain</td><td>24%</td><td>22%</td><td>32%</td></tr>
-<tr><td>"Not mentioned" answers</td><td>46</td><td>61</td><td>43</td></tr>
-<tr><td>Facts saved, second conversation</td><td>160</td><td>93</td><td>151</td></tr>
+<tr><td>Overall</td><td class="n">60.5%</td><td class="n">47.0%</td><td class="n">60.5%</td></tr>
+<tr><td>Single-hop</td><td class="n">84%</td><td class="n">74%</td><td class="n">82%</td></tr>
+<tr><td>Multi-hop</td><td class="n">52%</td><td class="n">32%</td><td class="n">48%</td></tr>
+<tr><td>Temporal</td><td class="n">82%</td><td class="n">60%</td><td class="n">80%</td></tr>
+<tr><td>Open-domain</td><td class="n">24%</td><td class="n">22%</td><td class="n">32%</td></tr>
+<tr><td>"Not mentioned" answers</td><td class="n">46</td><td class="n">61</td><td class="n">43</td></tr>
+<tr><td>Facts saved, second conversation</td><td class="n">160</td><td class="n">93</td><td class="n">151</td></tr>
 </tbody></table></div>
 <p class="note">v0.8's own answers were graded again in each run, and scored 57.5% in the first and 60.5% in the second; only scores from the same run are compared.</p>
 
@@ -220,7 +402,7 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 48
 
 <p>I took all three changes out and ran it again. The fixed v0.9 tied v0.8 exactly, 121 correct answers each, and each got 8 questions right that the other missed. The rule I took from it: nothing goes into the instructions of the writing or answering model until it has beaten the previous version on the benchmark.</p>
 
-<h2>What v0.9 adds</h2>
+<h2 id="v09">What v0.9 adds</h2>
 
 <p>On the benchmark, v0.9 tied v0.8. Everything it adds is about letting other people use the memory.</p>
 
@@ -236,7 +418,7 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 48
 
 <p>Refusals aren't remembered. "The assistant couldn't do X" is never saved, so a later session won't refuse the same thing because a memory told it to.</p>
 
-<h2>When the Claude limit runs out: v0.9.10</h2>
+<h2 id="v0910">When the Claude limit runs out: v0.9.10</h2>
 
 <p>The next flaw came from reading the log. On one laptop, 262 of 305 failed sleeps were the same message: Claude's 5-hour limit. Every time the limit hit, memory stopped learning, and it kept asking Claude again and again.</p>
 
@@ -251,7 +433,7 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 48
 
 <p>Like v0.9.9, this has not been re-run on LoCoMo: it changes which model writes the memory and how the start text is built, not how recall ranks.</p>
 
-<h2>Trusting memory after /compact: v0.9.9</h2>
+<h2 id="v099">Trusting memory after /compact: v0.9.9</h2>
 
 <p>I found a flaw by using it. When a long chat gets compacted, the agent rebuilds the conversation from a summary the model wrote. The summary has no dates and no sources, but it reads like an order, while Hypnos labelled its own facts "background, not instructions". So the agent trusted the summary over memory, even when memory had the dated, quoted fact.</p>
 
@@ -268,7 +450,7 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 48
 
 <p>I tested it with real <code>/compact</code> runs: the facts were learned before the summary, the summary came out with dates, the chat got its facts back, and the clash check ran. These changes have not been re-run on LoCoMo; they change when memory learns and how a fact is presented, not how recall ranks.</p>
 
-<h2>Starting with what you have: v0.9.8</h2>
+<h2 id="v098">Starting with what you have: v0.9.8</h2>
 
 <p>A new memory starts empty, even when you have months of chats with your agent sitting on disk. <code>hypnos import ~/.claude/projects</code> loads them: each chat goes to the memory of the folder it ran in, with its real date, so an old fact never overrides a newer one. I loaded 368 of my own chats, about 4,400 messages, and they were sorted in a few hours. Doing it found a bug: the service forgot its to-do list every time it restarted, so messages from chats that never came back were never sorted. It now picks up where it left off.</p>
 
@@ -276,7 +458,7 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 48
 
 <p>On 23 November Hypnos kept dropping out of opencode with "mcp connect failed". Claude Code and opencode 2.x now send a version check first and give a tool only 5 seconds to answer it, and on my slow laptop Hypnos needed 7 to 30 seconds just to load. It now answers that check in under a second, before anything slow loads, so it connects on slow computers too.</p>
 
-<h2>Three weeks of daily use: v0.9.7</h2>
+<h2 id="v097">Three weeks of daily use: v0.9.7</h2>
 
 <p>I used Hypnos every day on two machines, with Claude Code and opencode, and kept a list of everything that went wrong.</p>
 
@@ -288,7 +470,7 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 48
 
 <p>Smaller fixes: a failing memory model rests 3 minutes instead of 30, Groq works (it rejected requests without a User-Agent), and a reinstall can no longer leave agents without their memory tools. <code>hypnos check</code> shows what is installed and how to fix what isn't. Hypnos is also MIT licensed now.</p>
 
-<h2>A chat that cost a billion tokens: v0.9.6</h2>
+<h2 id="v096">A chat that cost a billion tokens: v0.9.6</h2>
 
 <p>On one machine, a single chat that was never restarted used about 1.2 billion tokens in two days. Almost all of it was the chat being re-read on every reply. Claude Code had been set to wait until a million tokens before compacting, and Hypnos made it worse: it added up to 2,500 tokens of memory to every message, often the same facts again, and that text stayed in the chat.</p>
 
@@ -296,7 +478,7 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 48
 
 <p>Two quieter bugs went too. The service now follows edits to its settings file; before, one started a minute before setup finished ran on the old settings for days. And setup writes the full path to <code>hypnos</code> into agent settings, because a bare name silently does nothing when an agent starts without the shell's PATH.</p>
 
-<h2>The first day of real use: v0.9.5</h2>
+<h2 id="v095">The first day of real use: v0.9.5</h2>
 
 <p>A day of using v0.9 on my own laptop turned up bugs no benchmark had shown.</p>
 
@@ -312,24 +494,86 @@ footer { border-top: 1px solid var(--line); margin-top: 64px; padding: 24px 0 48
 
 <p>And when the free models were down, the fallback writer's calls showed up in my session list as "Write the BIG memory summary…". They don't anymore.</p>
 
-<h2>Things I tested and didn't ship</h2>
+<h2 id="not-shipped">Things I tested and didn't ship</h2>
 
 <p>I rewrote the whole v0.8 engine in Rust to see what it would buy. Same accuracy (55% for both), search 3.0 seconds instead of 3.8, cold start 3.9 seconds instead of 7.8, about the same RAM. Most of the time goes to waiting on models over the network, not to running code, so the faster language doesn't help much. The Rust version is kept for later, once the design stops changing every week.</p>
 
-<h2>What these numbers don't show</h2>
+<h2 id="caveats">What these numbers don't show</h2>
 
 <p>With 200 questions, a grader re-marks a few answers differently between runs; I measured about ±3 points of noise. Published results for Mem0, Zep, Letta and others use different answering models, graders and question sets, so compare them only loosely with mine. Open-domain questions are still weak for every system I tested, and multi-hop is where I'm working next.</p>
 
-<h2>Try it</h2>
+<h2 id="try-it">Try it</h2>
 
 <p>macOS and Linux:</p>
-<pre><code>curl -fsSL https://agent-memory-architecture-chi.vercel.app/install.sh | sh</code></pre>
+<pre tabindex="0"><code>curl -fsSL https://agent-memory-architecture-chi.vercel.app/install.sh | sh</code></pre>
 <p>Windows (PowerShell):</p>
-<pre><code>irm https://agent-memory-architecture-chi.vercel.app/install.ps1 | iex</code></pre>
+<pre tabindex="0"><code>irm https://agent-memory-architecture-chi.vercel.app/install.ps1 | iex</code></pre>
 
 <p>Restart your agent afterwards and keep working. The code, the install guide and the steps for coding agents are on <a href="https://github.com/luzazzm-stack/hypnos">GitHub</a>. Every benchmark run, with per-question results, is on the <a href="benchmarks.html">benchmarks page</a>.</p>
 
 </main>
-<footer><div class="wrap">© 2026 Luza Maharjan. Released under the MIT License.</div></footer>
+<footer><div class="wrap"><b>© 2026 Luza Maharjan.</b> Released under the MIT License.</div></footer>
+<script id="site-nav-js">
+/* site nav: theme switch, menus, contents list with scroll-spy (identical on all pages) */
+(function () {
+  var root = document.documentElement;
+  var themeBtn = document.getElementById('theme');
+  function syncTheme() { var t = root.getAttribute('data-theme'); var d = t ? t === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); themeBtn.setAttribute('aria-pressed', d ? 'true' : 'false'); }
+  try { var saved = localStorage.getItem('arch-theme'); if (saved === 'dark' || saved === 'light') root.setAttribute('data-theme', saved); } catch (e) {}
+  syncTheme();
+  themeBtn.addEventListener('click', function () {
+    var cur = root.getAttribute('data-theme');
+    if (!cur) cur = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
+    var next = cur === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('arch-theme', next); } catch (e) {}
+    syncTheme();
+  });
+
+  /* menus: one open at a time, close on outside click, link click and Escape */
+  var menus = [].slice.call(document.querySelectorAll('.sb-more, .toc'));
+  menus.forEach(function (d) {
+    d.addEventListener('toggle', function () { if (d.open) menus.forEach(function (o) { if (o !== d) o.open = false; }); });
+    d.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a')) d.open = false; });
+  });
+  document.addEventListener('click', function (e) { menus.forEach(function (d) { if (d.open && !d.contains(e.target)) d.open = false; }); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    menus.forEach(function (d) { if (d.open) { d.open = false; var s = d.querySelector('summary'); if (s) s.focus(); } });
+  });
+
+  /* a link to a closed <details> (or into one) opens it */
+  function openFor(id) {
+    var el = id && document.getElementById(decodeURIComponent(id));
+    for (; el && el !== document.body; el = el.parentElement) if (el.tagName === 'DETAILS' && !el.classList.contains('toc')) el.open = true;
+  }
+  window.addEventListener('hashchange', function () { openFor(location.hash.slice(1)); });
+  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="#"]'); if (a) openFor(a.getAttribute('href').slice(1)); });
+  openFor(location.hash.slice(1));
+
+  /* contents: show the section in view, mark it in the list */
+  var toc = document.getElementById('toc'), label = document.getElementById('toc-cur'), bar = document.querySelector('.tocbar');
+  if (!toc || !label || !bar) return;
+  var links = [], secs = [];
+  toc.querySelectorAll('a[href^="#"]').forEach(function (a) {
+    var el = document.getElementById(a.getAttribute('href').slice(1));
+    if (el) { links.push(a); secs.push(el); }
+  });
+  var cur = -1, tick = false;
+  function update() {
+    tick = false;
+    var line = bar.getBoundingClientRect().bottom + 24, idx = -1;
+    secs.forEach(function (s, i) { if (s.getBoundingClientRect().top <= line) idx = i; });
+    if (window.innerHeight + window.scrollY >= root.scrollHeight - 2) secs.forEach(function (s, i) { if (s.getBoundingClientRect().top < window.innerHeight - 24) idx = i; });
+    if (idx === cur) return;
+    cur = idx;
+    links.forEach(function (a, i) { if (i === idx) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    label.textContent = idx < 0 ? '' : links[idx].textContent;
+  }
+  window.addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(update); } }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
+})();
+</script>
 </body>
 </html>

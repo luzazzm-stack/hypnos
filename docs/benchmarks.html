@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<script>try{var t=localStorage.getItem('arch-theme');if(t==='dark'||t==='light')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
 <title>Hypnos Benchmarks</title>
 <meta name="author" content="Luza Maharjan">
 <meta name="copyright" content="© 2026 Luza Maharjan. MIT License.">
-<meta name="description" content="All benchmark reports and results for the agent memory architecture: own coding sessions, LoCoMo, and a head-to-head against Mem0 and GBrain.">
+<meta name="description" content="All benchmark reports and results for the agent memory architecture: LoCoMo head-to-heads against Mem0, GBrain and Hy-Memory 2.0 (newest first), and the own coding sessions test.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root {
   box-sizing: border-box;
@@ -47,7 +48,7 @@
 }
 
 *, *::before, *::after { box-sizing: inherit; }
-html { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 64px); -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; }
 @media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 16px; line-height: 1.6; }
 .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
@@ -67,18 +68,6 @@ ul, ol { margin: 12px 0 0; padding-left: 22px; }
 li { margin-top: 6px; }
 code { font-family: var(--mono); font-size: 0.86em; background: var(--panel-2); padding: 2px 6px; border-radius: 5px; }
 :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 6px; }
-
-/* top bar */
-.top { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 20; background: var(--bg); border-bottom: 1px solid var(--line); }
-.top .wrap { display: flex; align-items: center; gap: 16px; height: 56px; }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
-.brand .mark { width: 28px; height: 28px; border-radius: 8px; background: var(--text); color: var(--bg); display: grid; place-items: center; }
-.nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; flex: 1; }
-.nav::-webkit-scrollbar { display: none; }
-.nav a { font-size: 14px; font-weight: 500; color: var(--muted); text-decoration: none; padding: 6px 10px; border-radius: 8px; white-space: nowrap; }
-.nav a:hover { color: var(--text); background: var(--panel-2); }
-.icon-btn { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--text); cursor: pointer; }
-.icon-btn:hover { background: var(--panel-2); }
 
 /* buttons */
 .btn { display: inline-flex; align-items: center; gap: 8px; font: inherit; font-size: 15px; font-weight: 600; padding: 11px 18px; border-radius: 12px; border: 1px solid var(--text); background: var(--text); color: var(--bg); text-decoration: none; cursor: pointer; }
@@ -296,9 +285,167 @@ footer { margin-top: 88px; border-top: 1px solid var(--line); padding: 24px 0 56
 .sys .d { font-size: 13px; color: var(--muted); margin-top: 6px; }
 .bar-fill.me { background: var(--green); }
 .pending { border: 1px dashed var(--line-strong); border-radius: 18px; padding: 20px; margin-top: 24px; color: var(--muted); }
+/* ===== shared polish: identical block in architecture.html and benchmarks.html ===== */
+:root { color-scheme: light dark; padding-top: 0; }
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }
+.wrap { padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.skip { position: absolute; left: 12px; top: -64px; z-index: 50; padding: 10px 14px; border-radius: 8px; background: var(--text); color: var(--bg); font-weight: 600; text-decoration: none; }
+.skip:focus { top: calc(env(safe-area-inset-top, 0px) + 8px); }
+main:focus { outline: none; }
+::selection { background: var(--green-line); color: var(--text); }
+h1, h2, h3 { text-wrap: balance; }
+p, li, dd, .sec-intro { text-wrap: pretty; }
+:not(pre) > code { overflow-wrap: anywhere; }
+table, .val, .bv, .sys .v { font-variant-numeric: tabular-nums; }
+.sec-intro, .narrow { max-width: 65ch; }
+.layer-detail dl, .rc-note { max-width: 72ch; }
+/* ===== end shared polish ===== */
+/* page refinements (benchmarks only; shared tokens, nav, header and theme switch above are untouched) */
+h1, h2, h3, h4, .fact b { text-wrap: balance; }
+p, li { text-wrap: pretty; }
+td, .val, .bv, .sys .v { font-variant-numeric: tabular-nums; }
+.scroll, .code pre { scrollbar-width: thin; scrollbar-color: var(--line-strong) transparent; }
+.scroll { overscroll-behavior-x: contain; }
+.scroll:focus-visible { border-radius: 16px; }
+h2 .pill, h3 .pill, .sec-sub .pill { vertical-align: middle; margin-left: 6px; white-space: nowrap; font-size: 12px; letter-spacing: 0; line-height: 1.4; }
+.sys.win { box-shadow: inset 0 0 0 1px var(--green-line); }
+a.result-card { display: block; color: inherit; text-decoration: none; transition: border-color .18s ease-out, background-color .18s ease-out; }
+a.result-card:hover { border-color: var(--line-strong); background: var(--panel-2); }
+a.result-card:focus-visible { border-radius: 18px; }
+.gallery { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
+.gallery .shot { display: block; width: 100%; height: auto; border-radius: 12px; margin-top: 12px; }
+@media (max-width: 520px) {
+  .sys { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 12px; padding: 14px 16px; }
+  .sys .n, .sys .d { grid-column: 1; margin: 0; }
+  .sys .v { grid-column: 2; grid-row: 1 / span 2; margin: 0; font-size: 32px; }
+  h2 .pill, h3 .pill, .sec-sub .pill { display: flex; width: max-content; max-width: 100%; margin: 10px 0 0; }
+  .gallery .result-card { display: grid; grid-template-columns: 96px 1fr; grid-template-areas: "img head"; gap: 14px; align-items: start; padding: 14px; }
+  .gallery .shot { grid-area: img; margin-top: 0; }
+  .gallery .rc-head { grid-area: head; display: block; }
+  .gallery .rc-head span { display: block; margin-top: 4px; }
+}
+@media (max-width: 560px) {
+  td:first-child, th:first-child { position: sticky; left: 0; z-index: 1; min-width: 7.5rem; max-width: 9.5rem; box-shadow: 1px 0 0 var(--line); }
+  td:first-child { background: var(--bg); }
+  th:first-child { background: var(--panel); white-space: normal; }
+  th, td { padding-left: 12px; padding-right: 12px; }
+}
+
+/* newest result first, earlier runs collapsible */
+h4 { font-size: 16px; font-weight: 600; letter-spacing: -0.01em; margin: 32px 0 0; }
+.page-head { padding: 40px 0 0; }
+.page-head .sub { max-width: 62ch; margin-top: 12px; font-size: 17px; line-height: 1.5; color: var(--muted); }
+section.block.latest { padding-top: 40px; }
+.sec-sub { text-wrap: balance; margin-top: 14px; max-width: 62ch; font-size: 17px; line-height: 1.45; font-weight: 500; }
+.lede { max-width: 62ch; margin-top: 12px; font-size: 19px; line-height: 1.5; color: var(--muted); }
+.lede b { color: var(--text); font-weight: 600; }
+.latest-more { display: grid; gap: 8px 32px; align-items: start; margin-top: 8px; }
+@media (min-width: 760px) { .latest-more { grid-template-columns: minmax(0, 1fr) 220px; } }
+.latest-more .fact.solo { margin-top: 24px; }
+.latest-more ul { margin-top: 20px; }
+.latest-shot { margin: 24px 0 0; max-width: 220px; }
+.latest-shot a { display: block; border-radius: 12px; }
+.latest-shot img { display: block; width: 100%; height: auto; border-radius: 12px; border: 1px solid var(--line); }
+.latest-shot figcaption { margin-top: 8px; font-size: 13px; color: var(--muted); }
+.runs-list { display: grid; gap: 10px; margin-top: 24px; }
+details.run { border: 1px solid var(--line); border-radius: 16px; background: var(--bg); }
+details.run[open] { border-color: var(--line-strong); }
+details.run > summary { display: grid; grid-template-columns: 11rem minmax(0, 1fr) 20px; grid-template-areas: "date title chev" "date line chev"; column-gap: 16px; row-gap: 4px; align-items: start; padding: 16px 18px; border-radius: 16px; cursor: pointer; list-style: none; }
+details.run > summary::-webkit-details-marker { display: none; }
+details.run > summary:hover { background: var(--panel); }
+details.run > summary:focus-visible { outline-offset: -2px; border-radius: 16px; }
+.run-date { grid-area: date; padding-top: 3px; font-size: 14px; font-weight: 500; color: var(--muted); }
+.run-title { grid-area: title; margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -0.01em; line-height: 1.35; }
+.run-line { grid-area: line; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.run-chev { grid-area: chev; align-self: center; color: var(--muted); transition: transform .18s ease-out; }
+details.run[open] .run-chev { transform: rotate(180deg); }
+.run-body { padding: 0 18px 22px; border-top: 1px solid var(--line); }
+.run-body > .sec-intro:first-child { margin-top: 18px; }
+.run-body > .facts:first-child { margin-top: 18px; }
+@media (max-width: 640px) {
+  details.run > summary { grid-template-columns: minmax(0, 1fr) 20px; grid-template-areas: "date chev" "title chev" "line chev"; }
+  .run-body { padding: 0 14px 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .run-chev { transition: none; } }
+
+/* layout QA: open runs stay inside the page, numbers right-aligned, best score bold, one heading scale with architecture, no lonely last card */
+.runs-list { grid-template-columns: minmax(0, 1fr); }
+details.run { min-width: 0; }
+th.n, td.n { text-align: right; }
+td .val b { font-weight: 600; }
+h3 { font-size: 19px; margin-top: 40px; letter-spacing: -0.015em; }
+.fact b, .rc-head b, .sys .n, .run-title { text-wrap: balance; }
+.rc-head b { display: block; }
+.run-line { text-wrap: pretty; }
+@media (min-width: 700px) { .sys-grid:has(> .sys:nth-child(7):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 521px) {
+  .sys-grid:has(> .sys:nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .sys-grid:has(> .sys:nth-child(6):last-child) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (min-width: 900px) { .sys-grid:has(> .sys:nth-child(4):last-child) { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+@media (min-width: 521px) and (max-width: 899.98px) { .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+</style>
+<style id="site-nav">
+/* ===== site nav and contents (identical block on architecture.html, benchmarks.html and blog.html) ===== */
+html { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 68px); }
+.sitebar, .tocbar { background: var(--bg); border-bottom: 1px solid var(--line); font-family: var(--sans); font-size: 14px; line-height: 1.4; }
+.sb-in { box-sizing: border-box; max-width: 1040px; margin: 0 auto; padding-left: max(20px, env(safe-area-inset-left, 0px)); padding-right: max(20px, env(safe-area-inset-right, 0px)); }
+.sitebar { position: relative; z-index: 30; padding-top: env(safe-area-inset-top, 0px); }
+.sitebar .sb-in { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; }
+.sb-brand { display: inline-flex; align-items: center; gap: 10px; min-height: 56px; margin-right: auto; color: var(--text); font-size: 16px; font-weight: 700; letter-spacing: -0.01em; text-decoration: none; white-space: nowrap; }
+.sb-mark { flex: none; width: 28px; height: 28px; border-radius: 8px; background: var(--text); color: var(--bg); display: grid; place-items: center; }
+.sb-ic { width: 16px; height: 16px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.sb-ic.lg { width: 20px; height: 20px; }
+.sb-theme { order: 2; flex: none; width: 44px; height: 44px; display: grid; place-items: center; padding: 0; border-radius: 10px; border: 1px solid var(--line-strong); background: var(--bg); color: var(--text); cursor: pointer; }
+.sb-theme:hover { background: var(--panel-2); }
+.sb-links { order: 3; flex: 1 0 100%; display: flex; align-items: center; justify-content: space-between; gap: 0; margin: 0 -8px; padding-bottom: 6px; }
+.sb-links a, .sb-more > summary { box-sizing: border-box; display: inline-flex; align-items: center; min-height: 40px; padding: 0 8px; border-radius: 8px; color: var(--muted); font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.sb-links a:hover, .sb-more > summary:hover, .sb-more[open] > summary { color: var(--text); background: var(--panel-2); }
+.sb-links a[aria-current="page"] { color: var(--text); background: var(--panel-2); }
+.sb-more { position: relative; }
+.sb-more > summary { list-style: none; gap: 4px; }
+.sb-more > summary::-webkit-details-marker { display: none; }
+.sb-more[open] .sb-chev, .toc[open] .sb-chev { transform: rotate(180deg); }
+.sb-chev { width: 14px; height: 14px; transition: transform .18s ease-out; }
+.sb-more-panel { position: absolute; right: 0; top: calc(100% + 4px); z-index: 5; min-width: 150px; display: grid; padding: 6px; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--bg); box-shadow: 0 8px 24px rgba(0, 0, 0, .14); }
+.sb-more-panel a { font-size: 14px; }
+@media (min-width: 420px) { .sb-more { display: none; } }
+@media (max-width: 419.98px) { .sb-links a.sb-x { display: none; } }
+@media (min-width: 420px) { .sb-links { margin: 0 -10px; } .sb-links a { font-size: 14px; padding: 0 10px; } }
+
+.tocbar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 29; }
+.tocbar .sb-in { position: relative; }
+.toc > summary { list-style: none; display: flex; align-items: center; gap: 10px; min-height: 44px; cursor: pointer; font-weight: 500; color: var(--muted); }
+.toc > summary::-webkit-details-marker { display: none; }
+.toc > summary:hover .toc-l { text-decoration: underline; text-underline-offset: 3px; }
+.toc-l { flex: none; color: var(--text); font-weight: 600; }
+.toc-l .long { display: none; }
+.toc-cur { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.toc-cur:not(:empty)::before { content: "\00b7\00a0\00a0"; }
+.toc-list { position: absolute; left: max(20px, env(safe-area-inset-left, 0px)); right: max(20px, env(safe-area-inset-right, 0px)); top: calc(100% + 1px); z-index: 5; margin: 0; padding: 8px; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 2px 8px; max-height: min(70vh, 560px); overflow-y: auto; overscroll-behavior: contain; border: 1px solid var(--line-strong); border-radius: 14px; background: var(--bg); box-shadow: 0 12px 32px rgba(0, 0, 0, .16); }
+.toc-list li { margin: 0; }
+.toc-list a { display: flex; align-items: center; min-height: 40px; padding: 4px 12px; border-radius: 8px; color: var(--muted); font-size: 14px; font-weight: 500; line-height: 1.3; text-decoration: none; }
+.toc-list a:hover { color: var(--text); background: var(--panel-2); }
+.toc-list a[aria-current] { color: var(--text); background: var(--panel-2); font-weight: 600; }
+.sitebar :focus-visible, .tocbar :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; border-radius: 8px; }
+
+@media (min-width: 640px) {
+  html { scroll-padding-top: calc(env(safe-area-inset-top, 0px) + 120px); }
+  .sitebar { position: sticky; top: 0; flex-wrap: nowrap; }
+  .sitebar .sb-in { flex-wrap: nowrap; column-gap: 12px; min-height: 56px; }
+  .sb-theme { order: 0; }
+  .sb-links { order: 0; flex: none; margin: 0 4px 0 0; padding-bottom: 0; justify-content: flex-start; gap: 2px; }
+  .tocbar { top: calc(56px + env(safe-area-inset-top, 0px)); }
+  .toc-l .long { display: inline; }
+  .toc-l .short { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .sb-chev { transition: none; } }
+/* ===== end site nav and contents ===== */
 </style>
 </head>
 <body>
+<a class="skip" href="#main">Skip to content</a>
 
 <!-- icon sprite -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
@@ -342,52 +489,141 @@ footer { margin-top: 88px; border-top: 1px solid var(--line); padding: 24px 0 56
   <symbol id="i-cal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></symbol>
 </svg>
 
-<div class="top">
-  <div class="wrap">
-    <a class="brand" href="#top" aria-label="Back to top">
-      <span class="mark"><svg class="ic sm"><use href="#i-layers"/></svg></span>
-      <span>Hypnos</span>
-    </a>
-    <nav class="nav" aria-label="Contents"><a href="#summary">Summary</a><a href="#opus7">Opus, 7 systems</a><a href="#v0913">v0.9.13 vs Mem0, GBrain</a><a href="#v09">v0.9 vs v0.8</a><a href="#opus">Opus 5.5 (Sept)</a><a href="#h2h">Muse Spark</a><a href="#rust">Rust vs Python</a><a href="#own">Coding sessions</a><a href="#locomo-1">LoCoMo v0.6</a><a href="#images">Images</a><a href="#method">Method</a><a href="architecture.html">Architecture</a><a href="blog.html">Blog</a></nav>
-    <button class="icon-btn" id="theme" type="button" aria-label="Switch between black and white theme" title="Switch theme">
-      <svg class="ic"><use href="#i-contrast"/></svg>
-    </button>
+<div class="sitebar">
+  <div class="sb-in">
+    <a class="sb-brand" href="architecture.html"><span class="sb-mark"><svg class="sb-ic" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg></span><span>Hypnos</span></a>
+    <nav class="sb-links" aria-label="Site">
+      <a href="architecture.html">Architecture</a>
+      <a href="benchmarks.html" aria-current="page">Benchmarks</a>
+      <a href="blog.html">Blog</a>
+      <a class="sb-x" href="architecture.html#install">Install</a>
+      <a class="sb-x" href="https://github.com/luzazzm-stack/hypnos">GitHub</a>
+      <details class="sb-more"><summary>More<svg class="sb-ic sb-chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"/></svg></summary><div class="sb-more-panel"><a href="architecture.html#install">Install</a><a href="https://github.com/luzazzm-stack/hypnos">GitHub</a></div></details>
+    </nav>
+    <button class="sb-theme" id="theme" type="button" aria-label="Switch between black and white theme" title="Switch theme"><svg class="sb-ic lg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor" stroke="none"/></svg></button>
+  </div>
+</div>
+<div class="tocbar">
+  <div class="sb-in">
+    <details class="toc" id="toc">
+      <summary><span class="toc-l"><span class="long">On this page</span><span class="short">Contents</span></span><span class="toc-cur" id="toc-cur"></span><svg class="sb-ic sb-chev" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><polyline points="6 9 12 15 18 9"/></svg></summary>
+      <ul class="toc-list">
+        <li><a href="#latest">Latest result</a></li>
+        <li><a href="#earlier">Earlier results</a></li>
+        <li><a href="#run-haiku7">14 Dec: 7 systems, Haiku</a></li>
+        <li><a href="#v0913">13 Dec: v0.9.13, Haiku</a></li>
+        <li><a href="#v09">14 Oct: v0.9 vs v0.8</a></li>
+        <li><a href="#opus">29 Sep: Claude Opus 5.5</a></li>
+        <li><a href="#rust">29 Sep: Rust vs Python</a></li>
+        <li><a href="#h2h">28–29 Sep: Muse Spark</a></li>
+        <li><a href="#locomo-1">28 Sep: LoCoMo v0.6</a></li>
+        <li><a href="#own">25–26 Sep: coding sessions</a></li>
+        <li><a href="#images">Images</a></li>
+        <li><a href="#method">How the tests were run</a></li>
+      </ul>
+    </details>
   </div>
 </div>
 
-<div class="wrap" id="top">
+<div class="wrap" id="top"><main id="main" tabindex="-1">
 
-<header class="hero" style="grid-template-columns:1fr"><div><h1>Benchmark results</h1><p class="sub">Latest (14 December 2026): answered and graded by Claude Opus 5.5, Hypnos v0.9.13 with Jev scores 77.0%, first of the memory systems with the fewest tokens (923), ahead of Hy-Memory 2.0 (75.5%) and Mem0 (75.0%) by a small margin. Before that (14 October 2026): v0.9 ties v0.8 on LoCoMo, 60.5% each, answered by Muse Spark 1.3 and graded by Claude Haiku 5.5. Answered by Claude Opus 5.5 (29 September, graded by Claude Haiku 4.5), v0.8 scores 73% with ~610 tokens of context, ahead of Mem0 (70%) and GBrain (67%). Answered by Muse Spark 1.3 (small free model, graded by Claude Haiku): v0.8 55%, Mem0 51%, GBrain 51%. Earlier tests (own coding sessions, LoCoMo v0.6) follow below. v0.9.5 to v0.9.8 (current) have not been re-run yet.</p></div></header>
-<section class="block" id="summary" aria-labelledby="h-summary">
-  <div class="sec-head"><span class="badge-ic n"><svg class="ic"><use href="#i-grid"/></svg></span><div><div class="num">01</div><h2 id="h-summary">At a glance</h2></div></div>
-<div class="facts"><div class="fact"><span class="badge-ic g"><svg class="ic"><use href="#i-flag"/></svg></span><div><b>Latest (14 Dec): answered and graded by Claude Opus 5.5</b>Whole conversation 90.0% (ceiling) · Hypnos v0.9.13 with Jev 77.0% · Hy-Memory 2.0 75.5% · Mem0 75.0% · Hypnos without Jev 71.5% · GBrain 70.5% · Keyword search 50.5% (LoCoMo, 200 questions, 7 systems). Hypnos with Jev is first of the memory systems and sends the fewest tokens (923); its lead over Hy-Memory 2.0 and Mem0 is small (grading noise about ±2-3 points). Without Jev it is behind both. Compare systems within a run, not across runs.</div></div><div class="fact"><span class="badge-ic g"><svg class="ic"><use href="#i-flag"/></svg></span><div><b>13 Dec: v0.9.13, all by Claude Haiku 5.5</b>Hypnos v0.9.13 59.0% · GBrain 57.5% · Mem0 56.0% · Keyword search 37.0% (LoCoMo, 200 questions; Claude Haiku 5.5 builds the memory, answers and grades). Hypnos sends ~923 tokens per question, GBrain ~3,982. Up from 50.5% for v0.9.12.</div></div><div class="fact"><span class="badge-ic g"><svg class="ic"><use href="#i-refresh"/></svg></span><div><b>v0.9 vs v0.8</b>v0.9 60.5% · v0.8 60.5% in the same run, ~611 vs ~602 tokens of context (LoCoMo, 200 questions, answered by Muse Spark 1.3, graded by Claude Haiku 5.5). The first v0.9 try scored 47.0% and was fixed.</div></div><div class="fact"><span class="badge-ic g"><svg class="ic"><use href="#i-flag"/></svg></span><div><b>Answered by Claude Opus 5.5</b>My architecture v0.8 73% · Mem0 70% · GBrain 67% · Keyword search 46.5% (LoCoMo, 200 questions, graded by Claude Haiku 4.5).</div></div><div class="fact"><span class="badge-ic g"><svg class="ic"><use href="#i-flag"/></svg></span><div><b>Answered by Muse Spark 1.3 (small free model)</b>My architecture v0.8 55% · My architecture v0.7 53% · Mem0 51% · GBrain 51% · My architecture v0.6 41% · Keyword search 33.5% (graded by Claude Haiku).</div></div><div class="fact"><span class="badge-ic g"><svg class="ic"><use href="#i-zap"/></svg></span><div><b>v0.8: 55% with ~600 tokens</b>LoCoMo 41% (v0.6) → 53% (v0.7) → 55% (v0.8) on the same stored memories, answered by Muse Spark 1.3, graded by Claude Haiku. v0.8 sends ~600 tokens per question: 5× less than v0.7, about half of Mem0.</div></div><div class="fact"><span class="badge-ic g"><svg class="ic"><use href="#i-cpu"/></svg></span><div><b>Rust engine</b>Same accuracy as Python (55%), ~528 tokens of context, median search 3.02 s vs 3.83 s (answered by Muse Spark 1.3, graded by Claude Haiku).</div></div><div class="fact"><span class="badge-ic g"><svg class="ic"><use href="#i-code"/></svg></span><div><b>Own coding sessions (v0.6)</b>96% on 60 questions (keyword search 90%), about 10× fewer tokens than plain opencode (answered and graded by Muse Spark 1.3).</div></div></div>
+<header class="page-head"><h1>Benchmark results</h1><p class="sub">The newest result comes first. Older runs follow, newest to oldest.</p></header>
+<section class="block latest" id="latest" aria-labelledby="h-latest">
+  <div class="sec-head"><span class="badge-ic g"><svg class="ic"><use href="#i-flag"/></svg></span><div><h2 id="h-latest">Latest result</h2></div></div>
+  <p class="sec-sub">7 systems incl. Hy-Memory 2.0, answered and graded by Claude Opus 5.5 <span class="pill g">200 questions · 7 systems</span></p>
+  <p class="lede"><b>Latest (14 December 2026):</b> answered and graded by Claude Opus 5.5, Hypnos v0.9.13 with Jev scores 77.0%, first of the memory systems with the fewest tokens (923), ahead of Hy-Memory 2.0 (75.5%) and Mem0 (75.0%) by a small margin.</p>
+<div class="sys-grid"><div class="sys win"><div class="n">Hypnos v0.9.13 (Jev)</div><div class="v">77.0%</div><div class="d">923 tokens of context · "Not mentioned" 19×</div></div><div class="sys"><div class="n">Hy-Memory 2.0</div><div class="v">75.5%</div><div class="d">1,484 tokens of context · "Not mentioned" 24×</div></div><div class="sys"><div class="n">Mem0</div><div class="v">75.0%</div><div class="d">999 tokens of context · "Not mentioned" 15×</div></div><div class="sys"><div class="n">Hypnos v0.9.13, no Jev (Haiku checks)</div><div class="v">71.5%</div><div class="d">2,272 tokens of context · "Not mentioned" 20×</div></div><div class="sys"><div class="n">GBrain</div><div class="v">70.5%</div><div class="d">3,982 tokens of context · "Not mentioned" 20×</div></div><div class="sys"><div class="n">Keyword search</div><div class="v">50.5%</div><div class="d">384 tokens of context · "Not mentioned" 59×</div></div><div class="sys"><div class="n">Whole conversation (ceiling)</div><div class="v">90.0%</div><div class="d">22,419 tokens of context · "Not mentioned" 6×</div></div></div><p class="sec-intro">The same 200 LoCoMo questions, 14 December 2026, with Hy-Memory 2.0 added (Tencent's open-source memory system: hy-memory 2.0.17, Apache-2.0, mode pro). Each system's saved memory or context from the Claude Haiku 5.5 run (table further down) was reused. <b>Claude Opus 5.5</b> (medium effort) answers every question with the same prompt, then grades all 7 answers to a question together, anonymised. "Whole conversation" gives the model the full chat; it is the ceiling, not a memory system.</p>
+<h3>By question type</h3><div class="scroll" role="region" tabindex="0" aria-label="Opus-graded run, all systems, by question type"><table><thead><tr><th>System</th><th class="n">Multi-hop</th><th class="n">Temporal</th><th class="n">Single-hop</th><th class="n">Open-domain</th><th class="n">Overall</th><th class="n">Context</th></tr></thead><tbody><tr><td>Hypnos v0.9.13 (Jev)</td><td class="n">68%</td><td class="n">90%</td><td class="n"><b>90%</b></td><td class="n">60%</td><td class="n"><span class="val"><b>77.0%</b></span></td><td class="n">~923</td></tr><tr><td>Hy-Memory 2.0</td><td class="n"><b>70%</b></td><td class="n">80%</td><td class="n"><b>90%</b></td><td class="n"><b>62%</b></td><td class="n"><span class="val">75.5%</span></td><td class="n">~1,484</td></tr><tr><td>Mem0</td><td class="n">64%</td><td class="n"><b>92%</b></td><td class="n">84%</td><td class="n">60%</td><td class="n"><span class="val">75.0%</span></td><td class="n">~999</td></tr><tr><td>Hypnos v0.9.13, no Jev (Haiku checks)</td><td class="n">56%</td><td class="n">86%</td><td class="n">82%</td><td class="n"><b>62%</b></td><td class="n"><span class="val">71.5%</span></td><td class="n">~2,272</td></tr><tr><td>GBrain</td><td class="n">50%</td><td class="n">88%</td><td class="n"><b>90%</b></td><td class="n">54%</td><td class="n"><span class="val">70.5%</span></td><td class="n">~3,982</td></tr><tr><td>Keyword search</td><td class="n">18%</td><td class="n">72%</td><td class="n">68%</td><td class="n">44%</td><td class="n"><span class="val">50.5%</span></td><td class="n">~384</td></tr><tr><td>Whole conversation (ceiling)</td><td class="n">86%</td><td class="n">98%</td><td class="n">100%</td><td class="n">76%</td><td class="n"><span class="val">90.0%</span></td><td class="n">~22,419</td></tr></tbody></table></div><div class="latest-more">
+<div><div class="fact solo"><span class="badge-ic g"><svg class="ic"><use href="#i-flag"/></svg></span><div><b>Latest (14 Dec): answered and graded by Claude Opus 5.5</b>Whole conversation 90.0% (ceiling) · Hypnos v0.9.13 with Jev 77.0% · Hy-Memory 2.0 75.5% · Mem0 75.0% · Hypnos without Jev 71.5% · GBrain 70.5% · Keyword search 50.5% (LoCoMo, 200 questions, 7 systems). Hypnos with Jev is first of the memory systems and sends the fewest tokens (923); its lead over Hy-Memory 2.0 and Mem0 is small (grading noise about ±2-3 points). Without Jev it is behind both. Compare systems within a run, not across runs.</div></div>
+<ul class="narrow"><li>With Jev, Hypnos is first of the memory systems (77%) and uses the fewest tokens (923). Its lead over Hy-Memory 2.0 (75.5%) and Mem0 (75%) is small. Grading noise is about ±2-3 points.</li><li>Without Jev (Claude Haiku 5.5 doing the checks), Hypnos scores 71.5%, behind Hy-Memory 2.0 and Mem0.</li><li>In the Haiku run below, Hy-Memory 2.0 was last of the memory systems (51.5%). With Opus it is second.</li><li>The Opus run changed both the answering model and the grader. Compare systems within a run, not across runs.</li></ul></div>
+<figure class="latest-shot"><a href="images/benchmark-opus-7-systems-1080x1920.png"><img src="images/benchmark-opus-7-systems-1080x1920.png" alt="LoCoMo with 7 systems, answered and graded by Claude Opus 5.5: Hypnos 77%, Hy-Memory 2.0 75.5%, Mem0 75%" width="1080" height="1920" loading="lazy"></a><figcaption>Share-ready picture of this result (story size).</figcaption></figure>
+</div>
 </section>
-<section class="block" id="opus7" aria-labelledby="h-opus7">
-  <div class="sec-head"><span class="badge-ic g"><svg class="ic"><use href="#i-flag"/></svg></span><div><div class="num">02</div><h2 id="h-opus7">Latest: 7 systems incl. Hy-Memory 2.0, answered and graded by Claude Opus 5.5 <span class="pill g" style="vertical-align:middle">200 questions · 7 systems</span></h2></div></div>
-<p class="sec-intro">The same 200 LoCoMo questions, 14 December 2026, with Hy-Memory 2.0 added (Tencent's open-source memory system: hy-memory 2.0.17, Apache-2.0, mode pro). Each system's saved memory or context from the Claude Haiku 5.5 run (table further down) was reused. <b>Claude Opus 5.5</b> (medium effort) answers every question with the same prompt, then grades all 7 answers to a question together, anonymised. "Whole conversation" gives the model the full chat; it is the ceiling, not a memory system.</p><div class="sys-grid"><div class="sys win"><div class="n">Hypnos v0.9.13 (Jev)</div><div class="v">77.0%</div><div class="d">923 tokens of context · "Not mentioned" 19×</div></div><div class="sys"><div class="n">Hy-Memory 2.0</div><div class="v">75.5%</div><div class="d">1,484 tokens of context · "Not mentioned" 24×</div></div><div class="sys"><div class="n">Mem0</div><div class="v">75.0%</div><div class="d">999 tokens of context · "Not mentioned" 15×</div></div><div class="sys"><div class="n">Hypnos v0.9.13, no Jev (Haiku checks)</div><div class="v">71.5%</div><div class="d">2,272 tokens of context · "Not mentioned" 20×</div></div><div class="sys"><div class="n">GBrain</div><div class="v">70.5%</div><div class="d">3,982 tokens of context · "Not mentioned" 20×</div></div><div class="sys"><div class="n">Keyword search</div><div class="v">50.5%</div><div class="d">384 tokens of context · "Not mentioned" 59×</div></div><div class="sys"><div class="n">Whole conversation (ceiling)</div><div class="v">90.0%</div><div class="d">22,419 tokens of context · "Not mentioned" 6×</div></div></div><h3>By question type</h3><div class="scroll"><table><thead><tr><th>System</th><th>Multi-hop</th><th>Temporal</th><th>Single-hop</th><th>Open-domain</th><th>Overall</th><th>Context</th></tr></thead><tbody><tr><td>Hypnos v0.9.13 (Jev)</td><td>68%</td><td>90%</td><td><b>90%</b></td><td>60%</td><td><span class="val">77.0%</span></td><td>~923</td></tr><tr><td>Hy-Memory 2.0</td><td><b>70%</b></td><td>80%</td><td><b>90%</b></td><td><b>62%</b></td><td><span class="val">75.5%</span></td><td>~1,484</td></tr><tr><td>Mem0</td><td>64%</td><td><b>92%</b></td><td>84%</td><td>60%</td><td><span class="val">75.0%</span></td><td>~999</td></tr><tr><td>Hypnos v0.9.13, no Jev (Haiku checks)</td><td>56%</td><td>86%</td><td>82%</td><td><b>62%</b></td><td><span class="val">71.5%</span></td><td>~2,272</td></tr><tr><td>GBrain</td><td>50%</td><td>88%</td><td><b>90%</b></td><td>54%</td><td><span class="val">70.5%</span></td><td>~3,982</td></tr><tr><td>Keyword search</td><td>18%</td><td>72%</td><td>68%</td><td>44%</td><td><span class="val">50.5%</span></td><td>~384</td></tr><tr><td>Whole conversation (ceiling)</td><td>86%</td><td>98%</td><td>100%</td><td>76%</td><td><span class="val">90.0%</span></td><td>~22,419</td></tr></tbody></table></div><ul class="narrow"><li>With Jev, Hypnos is first of the memory systems (77%) and uses the fewest tokens (923). Its lead over Hy-Memory 2.0 (75.5%) and Mem0 (75%) is small. Grading noise is about ±2-3 points.</li><li>Without Jev (Claude Haiku 5.5 doing the checks), Hypnos scores 71.5%, behind Hy-Memory 2.0 and Mem0.</li><li>In the Haiku run below, Hy-Memory 2.0 was last of the memory systems (51.5%). With Opus it is second.</li><li>The Opus run changed both the answering model and the grader. Compare systems within a run, not across runs.</li></ul><h3>The same 7 systems, all by Claude Haiku 5.5</h3><p class="narrow muted">14 December 2026. Claude Haiku 5.5 writes the memory (Hypnos' fact writer, Mem0's extraction, Hy-Memory's writer), answers and grades all 7 answers to a question together, blind.</p><div class="scroll"><table><thead><tr><th>System</th><th>Multi-hop</th><th>Temporal</th><th>Single-hop</th><th>Open-domain</th><th>Overall</th><th>Context</th></tr></thead><tbody><tr><td>Whole conversation (ceiling)</td><td>68%</td><td>84%</td><td>66%</td><td>28%</td><td><span class="val">61.5%</span></td><td>~22,419</td></tr><tr><td>GBrain</td><td>38%</td><td>76%</td><td><b>88%</b></td><td>26%</td><td><span class="val">57.0%</span></td><td>~3,982</td></tr><tr><td>Hypnos v0.9.13 (Jev)</td><td><b>50%</b></td><td><b>88%</b></td><td>68%</td><td>20%</td><td><span class="val">56.5%</span></td><td>~923</td></tr><tr><td>Hypnos v0.9.13, no Jev (Haiku checks)</td><td>44%</td><td>82%</td><td>72%</td><td><b>28%</b></td><td><span class="val">56.5%</span></td><td>~2,272</td></tr><tr><td>Mem0</td><td>44%</td><td>78%</td><td>74%</td><td>26%</td><td><span class="val">55.5%</span></td><td>~998</td></tr><tr><td>Hy-Memory 2.0</td><td>44%</td><td>72%</td><td>68%</td><td>22%</td><td><span class="val">51.5%</span></td><td>~1,484</td></tr><tr><td>Keyword search</td><td>10%</td><td>56%</td><td>58%</td><td>20%</td><td><span class="val">36.0%</span></td><td>~384</td></tr></tbody></table></div><p class="narrow muted">In this run GBrain (57%) is first of the memory systems. Hypnos with Jev and without Jev both score 56.5%, and Mem0 scores 55.5%: all four are within 1.5 points, which is inside the grading noise. Hypnos scored 59.0% in the 13 December run below. There a different group of answers was graded together (5 systems there, 7 here), and grading noise was about ±2 points. Harness: <code>benchmark/locomo/compare/run_hymem_grade.py</code> (Haiku run) and <code>run_opus_all.py</code> (Opus run). The Hy-Memory 2.0 context builder is <code>benchmark/locomo/compare/hymem/run_hymem.py</code>.</p>
-</section>
-<section class="block" id="v0913" aria-labelledby="h-v0913">
-  <div class="sec-head"><span class="badge-ic g"><svg class="ic"><use href="#i-flag"/></svg></span><div><div class="num">03</div><h2 id="h-v0913">13 December: v0.9.13 vs Mem0 and GBrain, all by Claude Haiku 5.5 <span class="pill g" style="vertical-align:middle">200 questions · 5 systems</span></h2></div></div>
-<p class="sec-intro">The same 200 LoCoMo questions, 13 December 2026. Every system on one setup: <b>Claude Haiku 5.5</b> builds the memory (Hypnos' fact writer and Mem0's extraction), answers every question with the same prompt, and grades all answers to a question together, blind. GBrain builds without a model; keyword search reads the raw chat. Hypnos uses Jev for its checks; the "no Jev" line uses Claude Haiku 5.5 for them instead.</p><div class="sys-grid"><div class="sys win"><div class="n">Hypnos v0.9.13</div><div class="v">59.0%</div><div class="d">~923 tokens of context · "Not mentioned" 43×</div></div><div class="sys"><div class="n">GBrain</div><div class="v">57.5%</div><div class="d">~3,982 tokens of context · "Not mentioned" 46×</div></div><div class="sys"><div class="n">Mem0</div><div class="v">56.0%</div><div class="d">~998 tokens of context · "Not mentioned" 41×</div></div></div><h3>By question type</h3><div class="scroll"><table><thead><tr><th>System</th><th>Multi-hop</th><th>Temporal</th><th>Single-hop</th><th>Open-domain</th><th>Overall</th><th>Context</th></tr></thead><tbody><tr><td>Hypnos v0.9.13 (Jev)</td><td><b>52%</b></td><td><b>88%</b></td><td>74%</td><td>22%</td><td><span class="val">59.0%</span></td><td>~923</td></tr><tr><td>Hypnos v0.9.13, no Jev (Haiku checks)</td><td>46%</td><td>84%</td><td>74%</td><td><b>28%</b></td><td>58.0%</td><td>~2,272</td></tr><tr><td>GBrain</td><td>36%</td><td>80%</td><td><b>86%</b></td><td><b>28%</b></td><td>57.5%</td><td>~3,982</td></tr><tr><td>Mem0</td><td>40%</td><td>82%</td><td>74%</td><td><b>28%</b></td><td>56.0%</td><td>~998</td></tr><tr><td>Hypnos v0.9.12 (Jev, before the fixes)</td><td>42%</td><td>58%</td><td>72%</td><td>30%</td><td>50.5%</td><td>~611</td></tr><tr><td>Keyword search</td><td>16%</td><td>54%</td><td>58%</td><td>20%</td><td>37.0%</td><td>~384</td></tr></tbody></table></div><p class="narrow muted">With this smaller model as writer and answerer, v0.9.12 scored 50.5%, behind Mem0 and GBrain. Two recall changes in v0.9.13 brought it to 59.0%: relative times ("last Friday", "yesterday", "3 weeks ago") get the date they mean, worked out in code from the message's day (temporal 58% → 88%), and each raw message is shown with the one it answers, with the messages around the found facts as candidates (single-hop and multi-hop up). Two other tries were dropped because they did not raise the overall score: handing over more facts, and adding stretches of raw conversation. In three same-pass gradings the two kept changes scored 59.0–60.0%, so the grading noise is about ±2 points. Harness: <code>benchmark/locomo/compare/run_s1_v0912.py</code>, <code>run_s1_others.py</code>, <code>run_fix.py</code>.</p>
-</section>
-<section class="block" id="v09" aria-labelledby="h-v09">
-  <div class="sec-head"><span class="badge-ic g"><svg class="ic"><use href="#i-refresh"/></svg></span><div><div class="num">04</div><h2 id="h-v09">v0.9 vs v0.8, answered by Muse Spark 1.3 <span class="pill g" style="vertical-align:middle">200 questions · 2 versions</span></h2></div></div>
-<p class="sec-intro">The same 200 LoCoMo questions, 14 October 2026. Answers from <b>Muse Spark 1.3</b>; <b>Claude Haiku 5.5</b> graded both answers to each question blind and side by side. v0.9's memories were rebuilt from scratch; v0.8's answers are the saved ones from its own run, graded again in each run. v0.8 shows two numbers: first run / second run.</p><div class="sys-grid"><div class="sys win"><div class="n">My architecture v0.9 (fixed)</div><div class="v">60.5%</div><div class="d">~611 tokens of context · "Not mentioned" 43×</div></div><div class="sys win"><div class="n">My architecture v0.8</div><div class="v">60.5%</div><div class="d">~602 tokens of context · "Not mentioned" 46× · first run 57.5%</div></div><div class="sys"><div class="n">My architecture v0.9 (first try)</div><div class="v">47.0%</div><div class="d">~569 tokens of context · "Not mentioned" 61×</div></div></div><h3>By question type</h3><div class="scroll"><table><thead><tr><th>System</th><th>Multi-hop</th><th>Temporal</th><th>Single-hop</th><th>Open-domain</th><th>Overall</th></tr></thead><tbody><tr><td>My architecture v0.9 (fixed)</td><td>48%</td><td>80%</td><td>82%</td><td><b>32%</b></td><td><span class="val">60.5%</span></td></tr><tr><td>My architecture v0.8 (second run)</td><td><b>52%</b></td><td><b>82%</b></td><td><b>84%</b></td><td>24%</td><td><span class="val">60.5%</span></td></tr><tr><td>My architecture v0.8 (first run)</td><td>46%</td><td>80%</td><td>84%</td><td>20%</td><td>57.5%</td></tr><tr><td>My architecture v0.9 (first try)</td><td>32%</td><td>60%</td><td>74%</td><td>22%</td><td>47.0%</td></tr></tbody></table></div><p class="narrow muted">The first v0.9 try added the date to every log line given to the fact writer, an instruction to turn relative dates into absolute ones, and a "later messages override earlier ones" note for the answering model. The small writer then saved far fewer facts. With all three removed, v0.9 tied v0.8 exactly: 121 correct each, and each won 8 questions the other lost.</p>
-</section>
-<section class="block" id="opus" aria-labelledby="h-opus">
-  <div class="sec-head"><span class="badge-ic g"><svg class="ic"><use href="#i-flag"/></svg></span><div><div class="num">05</div><h2 id="h-opus">Answered by Claude Opus 5.5 <span class="pill g" style="vertical-align:middle">200 questions · 4 systems</span></h2></div></div>
-<p class="sec-intro">The same 200 LoCoMo questions answered by <b>Claude Opus 5.5</b> (medium effort) instead of the small free model, so scores sit on the same scale as published results. Each system context was rebuilt from the same memories; <b>Claude Haiku 4.5</b> graded all four answers to each question blind and side by side.</p><div class="sys-grid"><div class="sys win"><div class="n">My architecture v0.8</div><div class="v">73%</div><div class="d">~613 tokens of context · "Not mentioned" 12×</div></div><div class="sys"><div class="n">Mem0</div><div class="v">70%</div><div class="d">~1,126 tokens of context · "Not mentioned" 16×</div></div><div class="sys"><div class="n">GBrain</div><div class="v">67%</div><div class="d">~3,982 tokens of context · "Not mentioned" 21×</div></div><div class="sys"><div class="n">Keyword search</div><div class="v">46.5%</div><div class="d">~384 tokens of context · "Not mentioned" 59×</div></div></div><div class="result-grid"><div class="result-card"><div class="rc-head"><b>Accuracy</b><span>answered by Claude Opus 5.5</span></div><div class="bars" role="img" aria-label="Accuracy with Claude Opus 5.5: My architecture v0.8 73.0 percent, Mem0 70.0 percent, GBrain 67.0 percent, Keyword search 46.5 percent"><div class="bar-row"><span class="bl">My architecture v0.8</span><span class="bar-track"><span class="bar-fill me" style="width:73.0%"></span></span><span class="bv">73%</span></div><div class="bar-row"><span class="bl">Mem0</span><span class="bar-track"><span class="bar-fill" style="width:70.0%"></span></span><span class="bv">70%</span></div><div class="bar-row"><span class="bl">GBrain</span><span class="bar-track"><span class="bar-fill" style="width:67.0%"></span></span><span class="bv">67%</span></div><div class="bar-row"><span class="bl">Keyword search</span><span class="bar-track"><span class="bar-fill" style="width:46.5%"></span></span><span class="bv">46.5%</span></div></div></div><div class="result-card"><div class="rc-head"><b>Multi-hop: combining facts</b><span>answered by Claude Opus 5.5</span></div><div class="bars" role="img" aria-label="Multi-hop accuracy with Claude Opus 5.5"><div class="bar-row"><span class="bl">My architecture v0.8</span><span class="bar-track"><span class="bar-fill me" style="width:56.0%"></span></span><span class="bv">56%</span></div><div class="bar-row"><span class="bl">Mem0</span><span class="bar-track"><span class="bar-fill" style="width:48.0%"></span></span><span class="bv">48%</span></div><div class="bar-row"><span class="bl">GBrain</span><span class="bar-track"><span class="bar-fill" style="width:38.0%"></span></span><span class="bv">38%</span></div><div class="bar-row"><span class="bl">Keyword search</span><span class="bar-track"><span class="bar-fill" style="width:12.0%"></span></span><span class="bv">12%</span></div></div></div></div><h3>By question type</h3><div class="scroll"><table><thead><tr><th>System</th><th>Multi-hop</th><th>Temporal</th><th>Single-hop</th><th>Open-domain</th><th>Overall</th></tr></thead><tbody><tr><td>My architecture v0.8</td><td>56%</td><td>92%</td><td>84%</td><td>60%</td><td><span class="val">73%</span></td></tr><tr><td>Mem0</td><td>48%</td><td>88%</td><td>82%</td><td>62%</td><td><span class="val">70%</span></td></tr><tr><td>GBrain</td><td>38%</td><td>88%</td><td>90%</td><td>52%</td><td><span class="val">67%</span></td></tr><tr><td>Keyword search</td><td>12%</td><td>70%</td><td>62%</td><td>42%</td><td><span class="val">46.5%</span></td></tr></tbody></table></div><p class="narrow muted">Run cost: 796 Claude Opus 5.5 calls, 2.31M tokens ($19.11 at list price).</p>
-</section>
-<section class="block" id="h2h" aria-labelledby="h-h2h">
-  <div class="sec-head"><span class="badge-ic g"><svg class="ic"><use href="#i-flag"/></svg></span><div><div class="num">06</div><h2 id="h-h2h">v0.8 vs Mem0 and GBrain, answered by Muse Spark 1.3 <span class="pill g" style="vertical-align:middle">200 questions · 6 systems</span></h2></div></div>
-<p class="sec-intro">The same 200 LoCoMo questions, now with two popular memory systems added. Every system gets the same answering model (Muse Spark 1.3), the same answer prompt and about the same context budget (~4,000 tokens). Claude Haiku grades all six answers to each question side by side (v0.6, v0.7 and v0.8 of my architecture, Mem0, GBrain, keyword search), without knowing which system wrote which.</p><div class="sys-grid"><div class="sys win"><div class="n">My architecture v0.8</div><div class="v">55%</div><div class="d">~602 tokens of context · "Not mentioned" 46×</div></div><div class="sys"><div class="n">My architecture v0.7</div><div class="v">53%</div><div class="d">~3,114 tokens of context · "Not mentioned" 42×</div></div><div class="sys"><div class="n">Mem0</div><div class="v">51%</div><div class="d">~1,126 tokens of context · "Not mentioned" 44×</div></div><div class="sys"><div class="n">GBrain</div><div class="v">51%</div><div class="d">~3,982 tokens of context · "Not mentioned" 45×</div></div><div class="sys"><div class="n">My architecture v0.6</div><div class="v">41%</div><div class="d">~2,243 tokens of context · "Not mentioned" 64×</div></div><div class="sys"><div class="n">Keyword search</div><div class="v">33.5%</div><div class="d">~384 tokens of context · "Not mentioned" 88×</div></div></div><div class="result-grid"><div class="result-card"><div class="rc-head"><b>Overall accuracy</b><span>200 questions</span></div><div class="bars" role="img" aria-label="Overall accuracy: My architecture v0.8 55.0 percent, My architecture v0.7 53.0 percent, Mem0 51.0 percent, GBrain 51.0 percent, My architecture v0.6 41.0 percent, Keyword search 33.5 percent"><div class="bar-row"><span class="bl">My architecture v0.8</span><span class="bar-track"><span class="bar-fill me" style="width:55.0%"></span></span><span class="bv">55%</span></div><div class="bar-row"><span class="bl">My architecture v0.7</span><span class="bar-track"><span class="bar-fill me" style="width:53.0%"></span></span><span class="bv">53%</span></div><div class="bar-row"><span class="bl">Mem0</span><span class="bar-track"><span class="bar-fill" style="width:51.0%"></span></span><span class="bv">51%</span></div><div class="bar-row"><span class="bl">GBrain</span><span class="bar-track"><span class="bar-fill" style="width:51.0%"></span></span><span class="bv">51%</span></div><div class="bar-row"><span class="bl">My architecture v0.6</span><span class="bar-track"><span class="bar-fill me" style="width:41.0%"></span></span><span class="bv">41%</span></div><div class="bar-row"><span class="bl">Keyword search</span><span class="bar-track"><span class="bar-fill" style="width:33.5%"></span></span><span class="bv">33.5%</span></div></div></div><div class="result-card"><div class="rc-head"><b>Multi-hop: combining facts</b><span>50 questions</span></div><div class="bars" role="img" aria-label="Multi-hop accuracy: My architecture v0.8 44.0 percent, My architecture v0.7 40.0 percent, Mem0 46.0 percent, GBrain 32.0 percent, My architecture v0.6 28.0 percent, Keyword search 8.0 percent"><div class="bar-row"><span class="bl">Mem0</span><span class="bar-track"><span class="bar-fill" style="width:46.0%"></span></span><span class="bv">46%</span></div><div class="bar-row"><span class="bl">My architecture v0.8</span><span class="bar-track"><span class="bar-fill me" style="width:44.0%"></span></span><span class="bv">44%</span></div><div class="bar-row"><span class="bl">My architecture v0.7</span><span class="bar-track"><span class="bar-fill me" style="width:40.0%"></span></span><span class="bv">40%</span></div><div class="bar-row"><span class="bl">GBrain</span><span class="bar-track"><span class="bar-fill" style="width:32.0%"></span></span><span class="bv">32%</span></div><div class="bar-row"><span class="bl">My architecture v0.6</span><span class="bar-track"><span class="bar-fill me" style="width:28.0%"></span></span><span class="bv">28%</span></div><div class="bar-row"><span class="bl">Keyword search</span><span class="bar-track"><span class="bar-fill" style="width:8.0%"></span></span><span class="bv">8%</span></div></div></div></div><h3>By question type</h3><div class="scroll"><table><thead><tr><th>System</th><th>Multi-hop</th><th>Temporal</th><th>Single-hop</th><th>Open-domain</th><th>Overall</th></tr></thead><tbody><tr><td>My architecture v0.8</td><td>44%</td><td><b>78%</b></td><td>76%</td><td><b>22%</b></td><td><span class="val">55%</span></td></tr><tr><td>My architecture v0.7</td><td>40%</td><td>74%</td><td><b>80%</b></td><td>18%</td><td><span class="val">53%</span></td></tr><tr><td>Mem0</td><td><b>46%</b></td><td>66%</td><td>72%</td><td>20%</td><td><span class="val">51%</span></td></tr><tr><td>GBrain</td><td>32%</td><td><b>78%</b></td><td>74%</td><td>20%</td><td><span class="val">51%</span></td></tr><tr><td>My architecture v0.6</td><td>28%</td><td>68%</td><td>56%</td><td>12%</td><td><span class="val">41%</span></td></tr><tr><td>Keyword search</td><td>8%</td><td>64%</td><td>50%</td><td>12%</td><td><span class="val">33.5%</span></td></tr></tbody></table></div><h3>How each system was set up</h3><ul class="narrow"><li><b>My architecture v0.6, v0.7 and v0.8</b>: hypnos, the same stored memories (sleep consolidation, Jev decisions, bge-small vectors). v0.7: evidence-first hybrid recall. v0.8: Jev-routed recall: Jev picks the question type, the summary level that answers, and each fact or message that is part of the answer.</li><li><b>Mem0</b>: mem0ai 2.2 open source, its own fact extraction (Muse as its LLM), bge-small embeddings, local Qdrant, with spaCy extras; one add per chat session.</li><li><b>GBrain</b>: gbrain 0.59, PGLite, hybrid search (keyword + vector + RRF) with bge-small, one page per chat session. Its reranker and LLM query expansion were off, because both need paid APIs.</li><li><b>Keyword search</b>: the top 10 raw turns by keyword match.</li></ul>
-</section>
-<section class="block" id="rust" aria-labelledby="h-rust">
-  <div class="sec-head"><span class="badge-ic g"><svg class="ic"><use href="#i-zap"/></svg></span><div><div class="num">07</div><h2 id="h-rust">Rust engine vs Python engine (answered by Muse Spark 1.3) <span class="pill g" style="vertical-align:middle">200 questions · same memories</span></h2></div></div>
-<p class="sec-intro">The same 200 LoCoMo questions with the Rust engine (agentmem-rs, kept for the future) and the Python engine (the main engine), both running architecture v0.8 on the same stored memories. For every question both engines recalled while warm and were timed; answers came from the same model (Muse Spark 1.3) and Claude Haiku graded all answers side by side.</p><div class="sys-grid"><div class="sys win"><div class="n">With Rust</div><div class="v">55%</div><div class="d">~528 tokens · median search 3.02 s</div></div><div class="sys"><div class="n">Without Rust (Python)</div><div class="v">55%</div><div class="d">~602 tokens · median search 3.83 s</div></div></div><div class="scroll"><table><thead><tr><th></th><th>With Rust</th><th>Without Rust (Python)</th></tr></thead><tbody><tr><td>Accuracy (200 questions)</td><td><span class="val">55%</span></td><td>55%</td></tr><tr><td>Context per question</td><td><b>~528 tokens</b></td><td>~602 tokens</td></tr><tr><td>"Not mentioned" answers</td><td><b>38</b></td><td>46</td></tr><tr><td>Search time, median</td><td><b>3.02 s</b></td><td>3.83 s</td></tr><tr><td>Search time, average</td><td><b>3.17 s</b></td><td>4.01 s</td></tr><tr><td>Search time, slowest 10%</td><td><b>3.37 s</b></td><td>4.56 s</td></tr><tr><td>Search time, cold start (process start + model load)</td><td><b>~3.9 s</b></td><td>~7.8 s</td></tr><tr><td>Peak RAM</td><td>~293 MB (service)</td><td>~304 MB (process)</td></tr></tbody></table></div><h3>By question type</h3><div class="scroll"><table><thead><tr><th></th><th>Multi-hop</th><th>Temporal</th><th>Single-hop</th><th>Open-domain</th></tr></thead><tbody><tr><td>With Rust</td><td>46%</td><td>72%</td><td>72%</td><td>30%</td></tr><tr><td>Without Rust (Python)</td><td>42%</td><td>80%</td><td>76%</td><td>22%</td></tr></tbody></table></div>
-</section>
-<section class="block" id="own" aria-labelledby="h-own">
-  <div class="sec-head"><span class="badge-ic n"><svg class="ic"><use href="#i-code"/></svg></span><div><div class="num">08</div><h2 id="h-own">Earlier: own coding sessions (answered and graded by Muse Spark 1.3) <span class="pill g" style="vertical-align:middle">60 questions · v0.3 to v0.6</span></h2></div></div>
+<section class="block" id="earlier" aria-labelledby="h-earlier">
+  <div class="sec-head"><span class="badge-ic n"><svg class="ic"><use href="#i-cal"/></svg></span><div><h2 id="h-earlier">Earlier results</h2></div></div>
+  <p class="sec-intro">Newest first. Open a run to see its cards and tables. Earlier tests (own coding sessions, LoCoMo v0.6) follow below. v0.9.1 to v0.9.11 were not run separately; v0.9.12 and v0.9.13 were run in December. v0.9.14 is a bug fix and was not re-run, so the newest results are for v0.9.13.</p>
+  <div class="runs-list">
+<details class="run" id="run-haiku7">
+<summary><span class="run-date">14 December 2026</span><h3 class="run-title">The same 7 systems, all by Claude Haiku 5.5 <span class="pill g">200 questions · 7 systems</span></h3><span class="run-line">Whole conversation 61.5%, GBrain 57.0%, Hypnos v0.9.13 with Jev 56.5%, Mem0 55.5%, Hy-Memory 2.0 51.5%, keyword search 36.0%.</span><svg class="ic sm run-chev" aria-hidden="true"><use href="#i-down"/></svg></summary>
+<div class="run-body">
+<p class="narrow muted">14 December 2026. Claude Haiku 5.5 writes the memory (Hypnos' fact writer, Mem0's extraction, Hy-Memory's writer), answers and grades all 7 answers to a question together, blind.</p><div class="scroll" role="region" tabindex="0" aria-label="Haiku-only run, all systems, by question type"><table><thead><tr><th>System</th><th class="n">Multi-hop</th><th class="n">Temporal</th><th class="n">Single-hop</th><th class="n">Open-domain</th><th class="n">Overall</th><th class="n">Context</th></tr></thead><tbody><tr><td>Whole conversation (ceiling)</td><td class="n">68%</td><td class="n">84%</td><td class="n">66%</td><td class="n">28%</td><td class="n"><span class="val">61.5%</span></td><td class="n">~22,419</td></tr><tr><td>GBrain</td><td class="n">38%</td><td class="n">76%</td><td class="n"><b>88%</b></td><td class="n">26%</td><td class="n"><span class="val"><b>57.0%</b></span></td><td class="n">~3,982</td></tr><tr><td>Hypnos v0.9.13 (Jev)</td><td class="n"><b>50%</b></td><td class="n"><b>88%</b></td><td class="n">68%</td><td class="n">20%</td><td class="n"><span class="val">56.5%</span></td><td class="n">~923</td></tr><tr><td>Hypnos v0.9.13, no Jev (Haiku checks)</td><td class="n">44%</td><td class="n">82%</td><td class="n">72%</td><td class="n"><b>28%</b></td><td class="n"><span class="val">56.5%</span></td><td class="n">~2,272</td></tr><tr><td>Mem0</td><td class="n">44%</td><td class="n">78%</td><td class="n">74%</td><td class="n">26%</td><td class="n"><span class="val">55.5%</span></td><td class="n">~998</td></tr><tr><td>Hy-Memory 2.0</td><td class="n">44%</td><td class="n">72%</td><td class="n">68%</td><td class="n">22%</td><td class="n"><span class="val">51.5%</span></td><td class="n">~1,484</td></tr><tr><td>Keyword search</td><td class="n">10%</td><td class="n">56%</td><td class="n">58%</td><td class="n">20%</td><td class="n"><span class="val">36.0%</span></td><td class="n">~384</td></tr></tbody></table></div><p class="narrow muted">In this run GBrain (57%) is first of the memory systems. Hypnos with Jev and without Jev both score 56.5%, and Mem0 scores 55.5%: all four are within 1.5 points, which is inside the grading noise. Hypnos scored 59.0% in the 13 December run below. There a different group of answers was graded together (5 systems there, 7 here), and grading noise was about ±2 points. Harness: <code>benchmark/locomo/compare/run_hymem_grade.py</code> (Haiku run) and <code>run_opus_all.py</code> (Opus run). The Hy-Memory 2.0 context builder is <code>benchmark/locomo/compare/hymem/run_hymem.py</code>.</p>
+</div>
+</details>
+<details class="run" id="v0913">
+<summary><span class="run-date">13 December 2026</span><h3 class="run-title">v0.9.13 vs Mem0 and GBrain, all by Claude Haiku 5.5 <span class="pill g">200 questions · 5 systems</span></h3><span class="run-line">Hypnos v0.9.13 59.0%, GBrain 57.5%, Mem0 56.0%, keyword search 37.0%.</span><svg class="ic sm run-chev" aria-hidden="true"><use href="#i-down"/></svg></summary>
+<div class="run-body">
+<div class="facts"><div class="fact"><span class="badge-ic g"><svg class="ic"><use href="#i-flag"/></svg></span><div><b>13 Dec: v0.9.13, all by Claude Haiku 5.5</b>Hypnos v0.9.13 59.0% · GBrain 57.5% · Mem0 56.0% · Keyword search 37.0% (LoCoMo, 200 questions; Claude Haiku 5.5 builds the memory, answers and grades). Hypnos sends ~923 tokens per question, GBrain ~3,982. Up from 50.5% for v0.9.12.</div></div></div>
+<p class="sec-intro">The same 200 LoCoMo questions, 13 December 2026. Every system on one setup: <b>Claude Haiku 5.5</b> builds the memory (Hypnos' fact writer and Mem0's extraction), answers every question with the same prompt, and grades all answers to a question together, blind. GBrain builds without a model; keyword search reads the raw chat. Hypnos uses Jev for its checks; the "no Jev" line uses Claude Haiku 5.5 for them instead.</p><div class="sys-grid"><div class="sys win"><div class="n">Hypnos v0.9.13</div><div class="v">59.0%</div><div class="d">~923 tokens of context · "Not mentioned" 43×</div></div><div class="sys"><div class="n">GBrain</div><div class="v">57.5%</div><div class="d">~3,982 tokens of context · "Not mentioned" 46×</div></div><div class="sys"><div class="n">Mem0</div><div class="v">56.0%</div><div class="d">~998 tokens of context · "Not mentioned" 41×</div></div></div><h4>By question type</h4><div class="scroll" role="region" tabindex="0" aria-label="December Haiku run, by question type"><table><thead><tr><th>System</th><th class="n">Multi-hop</th><th class="n">Temporal</th><th class="n">Single-hop</th><th class="n">Open-domain</th><th class="n">Overall</th><th class="n">Context</th></tr></thead><tbody><tr><td>Hypnos v0.9.13 (Jev)</td><td class="n"><b>52%</b></td><td class="n"><b>88%</b></td><td class="n">74%</td><td class="n">22%</td><td class="n"><span class="val"><b>59.0%</b></span></td><td class="n">~923</td></tr><tr><td>Hypnos v0.9.13, no Jev (Haiku checks)</td><td class="n">46%</td><td class="n">84%</td><td class="n">74%</td><td class="n">28%</td><td class="n"><span class="val">58.0%</span></td><td class="n">~2,272</td></tr><tr><td>GBrain</td><td class="n">36%</td><td class="n">80%</td><td class="n"><b>86%</b></td><td class="n">28%</td><td class="n"><span class="val">57.5%</span></td><td class="n">~3,982</td></tr><tr><td>Mem0</td><td class="n">40%</td><td class="n">82%</td><td class="n">74%</td><td class="n">28%</td><td class="n"><span class="val">56.0%</span></td><td class="n">~998</td></tr><tr><td>Hypnos v0.9.12 (Jev, before the fixes)</td><td class="n">42%</td><td class="n">58%</td><td class="n">72%</td><td class="n"><b>30%</b></td><td class="n"><span class="val">50.5%</span></td><td class="n">~611</td></tr><tr><td>Keyword search</td><td class="n">16%</td><td class="n">54%</td><td class="n">58%</td><td class="n">20%</td><td class="n"><span class="val">37.0%</span></td><td class="n">~384</td></tr></tbody></table></div><p class="narrow muted">With this smaller model as writer and answerer, v0.9.12 scored 50.5%, behind Mem0 and GBrain. Two recall changes in v0.9.13 brought it to 59.0%: relative times ("last Friday", "yesterday", "3 weeks ago") get the date they mean, worked out in code from the message's day (temporal 58% → 88%), and each raw message is shown with the one it answers, with the messages around the found facts as candidates (single-hop and multi-hop up). Two other tries were dropped because they did not raise the overall score: handing over more facts, and adding stretches of raw conversation. In three same-pass gradings the two kept changes scored 59.0–60.0%, so the grading noise is about ±2 points. Harness: <code>benchmark/locomo/compare/run_s1_v0912.py</code>, <code>run_s1_others.py</code>, <code>run_fix.py</code>.</p>
+</div>
+</details>
+<details class="run" id="v09">
+<summary><span class="run-date">14 October 2026</span><h3 class="run-title">v0.9 vs v0.8, answered by Muse Spark 1.3 <span class="pill g">200 questions · 2 versions</span></h3><span class="run-line">v0.9 ties v0.8 on LoCoMo, 60.5% each, answered by Muse Spark 1.3 and graded by Claude Haiku 5.5.</span><svg class="ic sm run-chev" aria-hidden="true"><use href="#i-down"/></svg></summary>
+<div class="run-body">
+<div class="facts"><div class="fact"><span class="badge-ic g"><svg class="ic"><use href="#i-refresh"/></svg></span><div><b>v0.9 vs v0.8</b>v0.9 60.5% · v0.8 60.5% in the same run, ~611 vs ~602 tokens of context (LoCoMo, 200 questions, answered by Muse Spark 1.3, graded by Claude Haiku 5.5). The first v0.9 try scored 47.0% and was fixed.</div></div></div>
+<p class="sec-intro">The same 200 LoCoMo questions, 14 October 2026. Answers from <b>Muse Spark 1.3</b>; <b>Claude Haiku 5.5</b> graded both answers to each question blind and side by side. v0.9's memories were rebuilt from scratch; v0.8's answers are the saved ones from its own run, graded again in each run. v0.8 shows two numbers: first run / second run.</p><div class="sys-grid"><div class="sys win"><div class="n">My architecture v0.9 (fixed)</div><div class="v">60.5%</div><div class="d">~611 tokens of context · "Not mentioned" 43×</div></div><div class="sys win"><div class="n">My architecture v0.8</div><div class="v">60.5%</div><div class="d">~602 tokens of context · "Not mentioned" 46× · first run 57.5%</div></div><div class="sys"><div class="n">My architecture v0.9 (first try)</div><div class="v">47.0%</div><div class="d">~569 tokens of context · "Not mentioned" 61×</div></div></div><h4>By question type</h4><div class="scroll" role="region" tabindex="0" aria-label="New version against old version, by question type"><table><thead><tr><th>System</th><th class="n">Multi-hop</th><th class="n">Temporal</th><th class="n">Single-hop</th><th class="n">Open-domain</th><th class="n">Overall</th></tr></thead><tbody><tr><td>My architecture v0.9 (fixed)</td><td class="n">48%</td><td class="n">80%</td><td class="n">82%</td><td class="n"><b>32%</b></td><td class="n"><span class="val"><b>60.5%</b></span></td></tr><tr><td>My architecture v0.8 (second run)</td><td class="n"><b>52%</b></td><td class="n"><b>82%</b></td><td class="n"><b>84%</b></td><td class="n">24%</td><td class="n"><span class="val"><b>60.5%</b></span></td></tr><tr><td>My architecture v0.8 (first run)</td><td class="n">46%</td><td class="n">80%</td><td class="n"><b>84%</b></td><td class="n">20%</td><td class="n"><span class="val">57.5%</span></td></tr><tr><td>My architecture v0.9 (first try)</td><td class="n">32%</td><td class="n">60%</td><td class="n">74%</td><td class="n">22%</td><td class="n"><span class="val">47.0%</span></td></tr></tbody></table></div><p class="narrow muted">The first v0.9 try added the date to every log line given to the fact writer, an instruction to turn relative dates into absolute ones, and a "later messages override earlier ones" note for the answering model. The small writer then saved far fewer facts. With all three removed, v0.9 tied v0.8 exactly: 121 correct each, and each won 8 questions the other lost.</p>
+</div>
+</details>
+<details class="run" id="opus">
+<summary><span class="run-date">29 September 2026</span><h3 class="run-title">Answered by Claude Opus 5.5 (September run) <span class="pill g">200 questions · 4 systems</span></h3><span class="run-line"><b>Answered by Claude Opus 5.5</b> (graded by Claude Haiku 4.5), v0.8 scores 73% with ~610 tokens of context, ahead of Mem0 (70%) and GBrain (67%).</span><svg class="ic sm run-chev" aria-hidden="true"><use href="#i-down"/></svg></summary>
+<div class="run-body">
+<div class="facts"><div class="fact"><span class="badge-ic g"><svg class="ic"><use href="#i-flag"/></svg></span><div><b>Answered by Claude Opus 5.5</b>My architecture v0.8 73% · Mem0 70% · GBrain 67% · Keyword search 46.5% (LoCoMo, 200 questions, graded by Claude Haiku 4.5).</div></div></div>
+<p class="sec-intro">The same 200 LoCoMo questions answered by <b>Claude Opus 5.5</b> (medium effort) instead of the small free model, so scores sit on the same scale as published results. Each system context was rebuilt from the same memories; <b>Claude Haiku 4.5</b> graded all four answers to each question blind and side by side.</p><div class="sys-grid"><div class="sys win"><div class="n">My architecture v0.8</div><div class="v">73%</div><div class="d">~613 tokens of context · "Not mentioned" 12×</div></div><div class="sys"><div class="n">Mem0</div><div class="v">70%</div><div class="d">~1,126 tokens of context · "Not mentioned" 16×</div></div><div class="sys"><div class="n">GBrain</div><div class="v">67%</div><div class="d">~3,982 tokens of context · "Not mentioned" 21×</div></div><div class="sys"><div class="n">Keyword search</div><div class="v">46.5%</div><div class="d">~384 tokens of context · "Not mentioned" 59×</div></div></div><div class="result-grid"><div class="result-card"><div class="rc-head"><b>Accuracy</b><span>answered by Claude Opus 5.5</span></div><div class="bars" role="img" aria-label="Accuracy with Claude Opus 5.5: My architecture v0.8 73.0 percent, Mem0 70.0 percent, GBrain 67.0 percent, Keyword search 46.5 percent"><div class="bar-row"><span class="bl">My architecture v0.8</span><span class="bar-track"><span class="bar-fill me" style="width:73.0%"></span></span><span class="bv">73%</span></div><div class="bar-row"><span class="bl">Mem0</span><span class="bar-track"><span class="bar-fill" style="width:70.0%"></span></span><span class="bv">70%</span></div><div class="bar-row"><span class="bl">GBrain</span><span class="bar-track"><span class="bar-fill" style="width:67.0%"></span></span><span class="bv">67%</span></div><div class="bar-row"><span class="bl">Keyword search</span><span class="bar-track"><span class="bar-fill" style="width:46.5%"></span></span><span class="bv">46.5%</span></div></div></div><div class="result-card"><div class="rc-head"><b>Multi-hop: combining facts</b><span>answered by Claude Opus 5.5</span></div><div class="bars"><div class="bar-row"><span class="bl">My architecture v0.8</span><span class="bar-track"><span class="bar-fill me" style="width:56.0%"></span></span><span class="bv">56%</span></div><div class="bar-row"><span class="bl">Mem0</span><span class="bar-track"><span class="bar-fill" style="width:48.0%"></span></span><span class="bv">48%</span></div><div class="bar-row"><span class="bl">GBrain</span><span class="bar-track"><span class="bar-fill" style="width:38.0%"></span></span><span class="bv">38%</span></div><div class="bar-row"><span class="bl">Keyword search</span><span class="bar-track"><span class="bar-fill" style="width:12.0%"></span></span><span class="bv">12%</span></div></div></div></div><h4>By question type</h4><div class="scroll" role="region" tabindex="0" aria-label="Opus-answered run, by question type"><table><thead><tr><th>System</th><th class="n">Multi-hop</th><th class="n">Temporal</th><th class="n">Single-hop</th><th class="n">Open-domain</th><th class="n">Overall</th></tr></thead><tbody><tr><td>My architecture v0.8</td><td class="n"><b>56%</b></td><td class="n"><b>92%</b></td><td class="n">84%</td><td class="n">60%</td><td class="n"><span class="val"><b>73%</b></span></td></tr><tr><td>Mem0</td><td class="n">48%</td><td class="n">88%</td><td class="n">82%</td><td class="n"><b>62%</b></td><td class="n"><span class="val">70%</span></td></tr><tr><td>GBrain</td><td class="n">38%</td><td class="n">88%</td><td class="n"><b>90%</b></td><td class="n">52%</td><td class="n"><span class="val">67%</span></td></tr><tr><td>Keyword search</td><td class="n">12%</td><td class="n">70%</td><td class="n">62%</td><td class="n">42%</td><td class="n"><span class="val">46.5%</span></td></tr></tbody></table></div><p class="narrow muted">Run cost: 796 Claude Opus 5.5 calls, 2.31M tokens ($19.11 at list price).</p>
+</div>
+</details>
+<details class="run" id="rust">
+<summary><span class="run-date">29 September 2026</span><h3 class="run-title">Rust engine vs Python engine (answered by Muse Spark 1.3) <span class="pill g">200 questions · same memories</span></h3><span class="run-line">Both engines 55%; median search 3.02 s with Rust against 3.83 s with Python.</span><svg class="ic sm run-chev" aria-hidden="true"><use href="#i-down"/></svg></summary>
+<div class="run-body">
+<div class="facts"><div class="fact"><span class="badge-ic g"><svg class="ic"><use href="#i-cpu"/></svg></span><div><b>Rust engine</b>Same accuracy as Python (55%), ~528 tokens of context, median search 3.02 s vs 3.83 s (answered by Muse Spark 1.3, graded by Claude Haiku).</div></div></div>
+<p class="sec-intro">The same 200 LoCoMo questions with the Rust engine (agentmem-rs, kept for the future) and the Python engine (the main engine), both running architecture v0.8 on the same stored memories. For every question both engines recalled while warm and were timed; answers came from the same model (Muse Spark 1.3) and Claude Haiku graded all answers side by side.</p><div class="sys-grid"><div class="sys win"><div class="n">With Rust</div><div class="v">55%</div><div class="d">~528 tokens · median search 3.02 s</div></div><div class="sys"><div class="n">Without Rust (Python)</div><div class="v">55%</div><div class="d">~602 tokens · median search 3.83 s</div></div></div><div class="scroll" role="region" tabindex="0" aria-label="Rust and Python engine, measures"><table><thead><tr><th>Measure</th><th class="n">With Rust</th><th class="n">Without Rust (Python)</th></tr></thead><tbody><tr><td>Accuracy (200 questions)</td><td class="n"><span class="val">55%</span></td><td class="n"><span class="val">55%</span></td></tr><tr><td>Context per question</td><td class="n"><b>~528 tokens</b></td><td class="n">~602 tokens</td></tr><tr><td>"Not mentioned" answers</td><td class="n"><b>38</b></td><td class="n">46</td></tr><tr><td>Search time, median</td><td class="n"><b>3.02 s</b></td><td class="n">3.83 s</td></tr><tr><td>Search time, average</td><td class="n"><b>3.17 s</b></td><td class="n">4.01 s</td></tr><tr><td>Search time, slowest 10%</td><td class="n"><b>3.37 s</b></td><td class="n">4.56 s</td></tr><tr><td>Search time, cold start (process start + model load)</td><td class="n"><b>~3.9 s</b></td><td class="n">~7.8 s</td></tr><tr><td>Peak RAM</td><td class="n">~293 MB (service)</td><td class="n">~304 MB (process)</td></tr></tbody></table></div><h4>By question type</h4><div class="scroll" role="region" tabindex="0" aria-label="Rust and Python engine, by question type"><table><thead><tr><th>Engine</th><th class="n">Multi-hop</th><th class="n">Temporal</th><th class="n">Single-hop</th><th class="n">Open-domain</th></tr></thead><tbody><tr><td>With Rust</td><td class="n"><b>46%</b></td><td class="n">72%</td><td class="n">72%</td><td class="n"><b>30%</b></td></tr><tr><td>Without Rust (Python)</td><td class="n">42%</td><td class="n"><b>80%</b></td><td class="n"><b>76%</b></td><td class="n">22%</td></tr></tbody></table></div>
+</div>
+</details>
+<details class="run" id="h2h">
+<summary><span class="run-date">28–29 September 2026</span><h3 class="run-title">v0.8 vs Mem0 and GBrain, answered by Muse Spark 1.3 <span class="pill g">200 questions · 6 systems</span></h3><span class="run-line"><b>Answered by Muse Spark 1.3</b> (small free model, graded by Claude Haiku): v0.8 55%, Mem0 51%, GBrain 51%.</span><svg class="ic sm run-chev" aria-hidden="true"><use href="#i-down"/></svg></summary>
+<div class="run-body">
+<div class="facts"><div class="fact"><span class="badge-ic g"><svg class="ic"><use href="#i-flag"/></svg></span><div><b>Answered by Muse Spark 1.3 (small free model)</b>My architecture v0.8 55% · My architecture v0.7 53% · Mem0 51% · GBrain 51% · My architecture v0.6 41% · Keyword search 33.5% (graded by Claude Haiku).</div></div><div class="fact"><span class="badge-ic g"><svg class="ic"><use href="#i-zap"/></svg></span><div><b>v0.8: 55% with ~600 tokens</b>LoCoMo 41% (v0.6) → 53% (v0.7) → 55% (v0.8) on the same stored memories, answered by Muse Spark 1.3, graded by Claude Haiku. v0.8 sends ~600 tokens per question: 5× less than v0.7, about half of Mem0.</div></div></div>
+<p class="sec-intro">The same 200 LoCoMo questions, now with two popular memory systems added. Every system gets the same answering model (Muse Spark 1.3), the same answer prompt and about the same context budget (~4,000 tokens). Claude Haiku grades all six answers to each question side by side (v0.6, v0.7 and v0.8 of my architecture, Mem0, GBrain, keyword search), without knowing which system wrote which.</p><div class="sys-grid"><div class="sys win"><div class="n">My architecture v0.8</div><div class="v">55%</div><div class="d">~602 tokens of context · "Not mentioned" 46×</div></div><div class="sys"><div class="n">My architecture v0.7</div><div class="v">53%</div><div class="d">~3,114 tokens of context · "Not mentioned" 42×</div></div><div class="sys"><div class="n">Mem0</div><div class="v">51%</div><div class="d">~1,126 tokens of context · "Not mentioned" 44×</div></div><div class="sys"><div class="n">GBrain</div><div class="v">51%</div><div class="d">~3,982 tokens of context · "Not mentioned" 45×</div></div><div class="sys"><div class="n">My architecture v0.6</div><div class="v">41%</div><div class="d">~2,243 tokens of context · "Not mentioned" 64×</div></div><div class="sys"><div class="n">Keyword search</div><div class="v">33.5%</div><div class="d">~384 tokens of context · "Not mentioned" 88×</div></div></div><div class="result-grid"><div class="result-card"><div class="rc-head"><b>Overall accuracy</b><span>200 questions</span></div><div class="bars" role="img" aria-label="Overall accuracy: My architecture v0.8 55.0 percent, My architecture v0.7 53.0 percent, Mem0 51.0 percent, GBrain 51.0 percent, My architecture v0.6 41.0 percent, Keyword search 33.5 percent"><div class="bar-row"><span class="bl">My architecture v0.8</span><span class="bar-track"><span class="bar-fill me" style="width:55.0%"></span></span><span class="bv">55%</span></div><div class="bar-row"><span class="bl">My architecture v0.7</span><span class="bar-track"><span class="bar-fill me" style="width:53.0%"></span></span><span class="bv">53%</span></div><div class="bar-row"><span class="bl">Mem0</span><span class="bar-track"><span class="bar-fill" style="width:51.0%"></span></span><span class="bv">51%</span></div><div class="bar-row"><span class="bl">GBrain</span><span class="bar-track"><span class="bar-fill" style="width:51.0%"></span></span><span class="bv">51%</span></div><div class="bar-row"><span class="bl">My architecture v0.6</span><span class="bar-track"><span class="bar-fill me" style="width:41.0%"></span></span><span class="bv">41%</span></div><div class="bar-row"><span class="bl">Keyword search</span><span class="bar-track"><span class="bar-fill" style="width:33.5%"></span></span><span class="bv">33.5%</span></div></div></div><div class="result-card"><div class="rc-head"><b>Multi-hop: combining facts</b><span>50 questions</span></div><div class="bars" role="img" aria-label="Multi-hop accuracy: My architecture v0.8 44.0 percent, My architecture v0.7 40.0 percent, Mem0 46.0 percent, GBrain 32.0 percent, My architecture v0.6 28.0 percent, Keyword search 8.0 percent"><div class="bar-row"><span class="bl">Mem0</span><span class="bar-track"><span class="bar-fill" style="width:46.0%"></span></span><span class="bv">46%</span></div><div class="bar-row"><span class="bl">My architecture v0.8</span><span class="bar-track"><span class="bar-fill me" style="width:44.0%"></span></span><span class="bv">44%</span></div><div class="bar-row"><span class="bl">My architecture v0.7</span><span class="bar-track"><span class="bar-fill me" style="width:40.0%"></span></span><span class="bv">40%</span></div><div class="bar-row"><span class="bl">GBrain</span><span class="bar-track"><span class="bar-fill" style="width:32.0%"></span></span><span class="bv">32%</span></div><div class="bar-row"><span class="bl">My architecture v0.6</span><span class="bar-track"><span class="bar-fill me" style="width:28.0%"></span></span><span class="bv">28%</span></div><div class="bar-row"><span class="bl">Keyword search</span><span class="bar-track"><span class="bar-fill" style="width:8.0%"></span></span><span class="bv">8%</span></div></div></div></div><h4>By question type</h4><div class="scroll" role="region" tabindex="0" aria-label="Muse Spark run against Mem0 and GBrain, by question type"><table><thead><tr><th>System</th><th class="n">Multi-hop</th><th class="n">Temporal</th><th class="n">Single-hop</th><th class="n">Open-domain</th><th class="n">Overall</th></tr></thead><tbody><tr><td>My architecture v0.8</td><td class="n">44%</td><td class="n"><b>78%</b></td><td class="n">76%</td><td class="n"><b>22%</b></td><td class="n"><span class="val"><b>55%</b></span></td></tr><tr><td>My architecture v0.7</td><td class="n">40%</td><td class="n">74%</td><td class="n"><b>80%</b></td><td class="n">18%</td><td class="n"><span class="val">53%</span></td></tr><tr><td>Mem0</td><td class="n"><b>46%</b></td><td class="n">66%</td><td class="n">72%</td><td class="n">20%</td><td class="n"><span class="val">51%</span></td></tr><tr><td>GBrain</td><td class="n">32%</td><td class="n"><b>78%</b></td><td class="n">74%</td><td class="n">20%</td><td class="n"><span class="val">51%</span></td></tr><tr><td>My architecture v0.6</td><td class="n">28%</td><td class="n">68%</td><td class="n">56%</td><td class="n">12%</td><td class="n"><span class="val">41%</span></td></tr><tr><td>Keyword search</td><td class="n">8%</td><td class="n">64%</td><td class="n">50%</td><td class="n">12%</td><td class="n"><span class="val">33.5%</span></td></tr></tbody></table></div><h4>How each system was set up</h4><ul class="narrow"><li><b>My architecture v0.6, v0.7 and v0.8</b>: hypnos, the same stored memories (sleep consolidation, Jev decisions, bge-small vectors). v0.7: evidence-first hybrid recall. v0.8: Jev-routed recall: Jev picks the question type, the summary level that answers, and each fact or message that is part of the answer.</li><li><b>Mem0</b>: mem0ai 2.2 open source, its own fact extraction (Muse as its LLM), bge-small embeddings, local Qdrant, with spaCy extras; one add per chat session.</li><li><b>GBrain</b>: gbrain 0.59, PGLite, hybrid search (keyword + vector + RRF) with bge-small, one page per chat session. Its reranker and LLM query expansion were off, because both need paid APIs.</li><li><b>Keyword search</b>: the top 10 raw turns by keyword match.</li></ul>
+</div>
+</details>
+<details class="run" id="locomo-1">
+<summary><span class="run-date">28 September 2026</span><h3 class="run-title">LoCoMo v0.6 vs keyword search (answered by Muse Spark 1.3) <span class="pill g">200 questions</span></h3><span class="run-line">Hypnos v0.6 41.5% against keyword search 33.5% on 200 questions.</span><svg class="ic sm run-chev" aria-hidden="true"><use href="#i-down"/></svg></summary>
+<div class="run-body">
+<p class="narrow">This test uses data the design was never tuned on: LoCoMo (Maharana et al., 2024), 10 long two-person chats with 50 questions in each of 4 categories. Built with the full engine (Hypnos v0.6). Muse Spark 1.3 answers every system, and <b>Claude Haiku grades</b>, a different model family. Run 2026-09-28.</p>
+  <div class="result-grid">
+    <div class="result-card">
+      <div class="rc-head"><b>Overall accuracy</b><span>200 questions</span></div>
+      <div class="bars" role="img" aria-label="LoCoMo overall accuracy: Hypnos v0.6 41.5 percent, keyword search 33.5 percent.">
+        <div class="bar-row" title="83 of 200 correct"><span class="bl">Hypnos v0.6</span><span class="bar-track"><span class="bar-fill" style="width:41.5%"></span></span><span class="bv">41.5%</span></div>
+        <div class="bar-row" title="67 of 200 correct"><span class="bl">Keyword search</span><span class="bar-track"><span class="bar-fill" style="width:33.5%"></span></span><span class="bv">33.5%</span></div>
+      </div>
+      <p class="rc-note">Context per question: Hypnos v0.6 ~2,240 tokens, keyword search ~380 tokens.</p>
+    </div>
+    <div class="result-card">
+      <div class="rc-head"><b>Multi-hop: combining facts</b><span>50 questions</span></div>
+      <div class="bars" role="img" aria-label="LoCoMo multi-hop accuracy: Hypnos v0.6 28 percent, keyword search 8 percent.">
+        <div class="bar-row" title="14 of 50 correct"><span class="bl">Hypnos v0.6</span><span class="bar-track"><span class="bar-fill" style="width:28%"></span></span><span class="bv">28%</span></div>
+        <div class="bar-row" title="4 of 50 correct"><span class="bl">Keyword search</span><span class="bar-track"><span class="bar-fill" style="width:8%"></span></span><span class="bv">8%</span></div>
+      </div>
+      <p class="rc-note">The biggest gap, 3.5×: facts linked through the same people and things help most here.</p>
+    </div>
+  </div>
+  <div class="scroll" role="region" tabindex="0" aria-label="Earlier LoCoMo run against keyword search, by category">
+  <table>
+    <thead><tr><th>Category (50 questions each)</th><th class="n">Hypnos v0.6</th><th class="n">Keyword search</th></tr></thead>
+    <tbody>
+      <tr><td>Overall (200)</td><td class="n"><span class="val"><b>41.5%</b></span></td><td class="n"><span class="val">33.5%</span></td></tr>
+      <tr><td>Multi-hop</td><td class="n"><b>28%</b></td><td class="n">8%</td></tr>
+      <tr><td>Temporal (when)</td><td class="n"><b>68%</b></td><td class="n">64%</td></tr>
+      <tr><td>Single-hop</td><td class="n"><b>58%</b></td><td class="n">50%</td></tr>
+      <tr><td>Open-domain</td><td class="n">12%</td><td class="n">12%</td></tr>
+    </tbody>
+  </table>
+  </div>
+</div>
+</details>
+<details class="run" id="own">
+<summary><span class="run-date">25–26 September 2026</span><h3 class="run-title">Own coding sessions (answered and graded by Muse Spark 1.3) <span class="pill g">60 questions · v0.3 to v0.6</span></h3><span class="run-line">v0.6 96% on 60 questions, keyword search 90%.</span><svg class="ic sm run-chev" aria-hidden="true"><use href="#i-down"/></svg></summary>
+<div class="run-body">
+<div class="facts"><div class="fact"><span class="badge-ic g"><svg class="ic"><use href="#i-code"/></svg></span><div><b>Own coding sessions (v0.6)</b>96% on 60 questions (keyword search 90%), about 10× fewer tokens than plain opencode (answered and graded by Muse Spark 1.3).</div></div></div>
 <p class="sec-intro">The first test: 60 questions from 15 real Claude Code sessions, run with versions v0.3 to v0.6 (25–26 September 2026). It has not been rerun since v0.6.</p>
 
 
@@ -424,42 +660,42 @@ footer { margin-top: 88px; border-top: 1px solid var(--line); padding: 24px 0 56
     </div>
   </div>
 
-  <h3>Against plain opencode (24 questions, 6 oldest sessions)</h3>
-  <div class="scroll">
+  <h4>Against plain opencode (24 questions, 6 oldest sessions)</h4>
+  <div class="scroll" role="region" tabindex="0" aria-label="Against plain opencode">
   <table>
-    <thead><tr><th>System</th><th>Accuracy</th><th>Confident wrong</th><th>Tokens read / question</th><th>Steps / question</th><th>Time / question</th></tr></thead>
+    <thead><tr><th>System</th><th class="n">Accuracy</th><th class="n">Confident wrong</th><th class="n">Tokens read / question</th><th class="n">Steps / question</th><th class="n">Time / question</th></tr></thead>
     <tbody>
-      <tr><td>Plain opencode (greps and reads the logs itself)</td><td>92%</td><td>2</td><td>~35,000</td><td>~7</td><td>~44 s</td></tr>
-      <tr><td>v0.3</td><td>92%</td><td>0</td><td>~4,600</td><td>1</td><td>~12 s</td></tr>
-      <tr><td>v0.5</td><td>90%</td><td>0</td><td>~4,600</td><td>1</td><td>~12 s</td></tr>
-      <tr><td><b>v0.6</b></td><td><span class="val">100%</span></td><td>0</td><td>~3,700</td><td>1</td><td>~12 s</td></tr>
+      <tr><td>Plain opencode (greps and reads the logs itself)</td><td class="n"><span class="val">92%</span></td><td class="n">2</td><td class="n">~35,000</td><td class="n">~7</td><td class="n">~44 s</td></tr>
+      <tr><td>v0.3</td><td class="n"><span class="val">92%</span></td><td class="n">0</td><td class="n">~4,600</td><td class="n">1</td><td class="n">~12 s</td></tr>
+      <tr><td>v0.5</td><td class="n"><span class="val">90%</span></td><td class="n">0</td><td class="n">~4,600</td><td class="n">1</td><td class="n">~12 s</td></tr>
+      <tr><td>v0.6</td><td class="n"><span class="val"><b>100%</b></span></td><td class="n">0</td><td class="n">~3,700</td><td class="n">1</td><td class="n">~12 s</td></tr>
     </tbody>
   </table>
   </div>
 
-  <h3>Accuracy by how old the session is</h3>
-  <div class="scroll">
+  <h4>Accuracy by how old the session is</h4>
+  <div class="scroll" role="region" tabindex="0" aria-label="Accuracy by how old the session is">
   <table>
-    <thead><tr><th>System</th><th>Oldest 5 sessions</th><th>Middle 5</th><th>Newest 5</th><th>All 60</th></tr></thead>
+    <thead><tr><th>System</th><th class="n">Oldest 5 sessions</th><th class="n">Middle 5</th><th class="n">Newest 5</th><th class="n">All 60</th></tr></thead>
     <tbody>
-      <tr><td>Keyword search</td><td>88%</td><td>88%</td><td>95%</td><td><span class="val">90%</span></td></tr>
-      <tr><td>Rolling summary</td><td>28%</td><td>10%</td><td>70%</td><td><span class="val">36%</span></td></tr>
-      <tr><td>v0.3</td><td>90%</td><td>80%</td><td>75%</td><td><span class="val">82%</span></td></tr>
-      <tr><td>v0.4</td><td>90%</td><td>90%</td><td>80%</td><td><span class="val">87%</span></td></tr>
-      <tr><td>v0.5</td><td>88%</td><td>100%</td><td>82%</td><td><span class="val">90%</span></td></tr>
-      <tr><td><b>v0.6</b></td><td><b>100%</b></td><td>90%</td><td><b>98%</b></td><td><span class="val">96%</span></td></tr>
+      <tr><td>Keyword search</td><td class="n">88%</td><td class="n">88%</td><td class="n">95%</td><td class="n"><span class="val">90%</span></td></tr>
+      <tr><td>Rolling summary</td><td class="n">28%</td><td class="n">10%</td><td class="n">70%</td><td class="n"><span class="val">36%</span></td></tr>
+      <tr><td>v0.3</td><td class="n">90%</td><td class="n">80%</td><td class="n">75%</td><td class="n"><span class="val">82%</span></td></tr>
+      <tr><td>v0.4</td><td class="n">90%</td><td class="n">90%</td><td class="n">80%</td><td class="n"><span class="val">87%</span></td></tr>
+      <tr><td>v0.5</td><td class="n">88%</td><td class="n"><b>100%</b></td><td class="n">82%</td><td class="n"><span class="val">90%</span></td></tr>
+      <tr><td>v0.6</td><td class="n"><b>100%</b></td><td class="n">90%</td><td class="n"><b>98%</b></td><td class="n"><span class="val"><b>96%</b></span></td></tr>
     </tbody>
   </table>
   </div>
 
-  <h3>v0.6: where recall stopped</h3>
-  <div class="scroll">
+  <h4>v0.6: where recall stopped</h4>
+  <div class="scroll" role="region" tabindex="0" aria-label="Where recall stopped">
   <table>
-    <thead><tr><th>Stopped at</th><th>Questions</th><th>Accuracy</th><th>Context per answer</th></tr></thead>
+    <thead><tr><th>Stopped at</th><th class="n">Questions</th><th class="n">Accuracy</th><th class="n">Context per answer</th></tr></thead>
     <tbody>
-      <tr><td>Small summaries + facts + original-log snippets</td><td>29 (48%)</td><td><span class="val">100%</span></td><td>~1,590 tokens</td></tr>
-      <tr><td>Topic's original log</td><td>6 (10%)</td><td><span class="val">100%</span></td><td>~3,540 tokens</td></tr>
-      <tr><td>Whole-history search (no big summaries)</td><td>25 (42%)</td><td><span class="val">90%</span></td><td>~5,780 tokens</td></tr>
+      <tr><td>Small summaries + facts + original-log snippets</td><td class="n">29 (48%)</td><td class="n"><span class="val">100%</span></td><td class="n">~1,590 tokens</td></tr>
+      <tr><td>Topic's original log</td><td class="n">6 (10%)</td><td class="n"><span class="val">100%</span></td><td class="n">~3,540 tokens</td></tr>
+      <tr><td>Whole-history search (no big summaries)</td><td class="n">25 (42%)</td><td class="n"><span class="val">90%</span></td><td class="n">~5,780 tokens</td></tr>
     </tbody>
   </table>
   </div>
@@ -485,58 +721,23 @@ footer { margin-top: 88px; border-top: 1px solid var(--line); padding: 24px 0 56
       <p class="rc-note">Agreement with Muse: verify 86%, topic choice 90%, recall enough 76%. In v0.6 Jev also flagged exact-value questions and judged the evidence.</p>
     </div>
   </div>
-
-  
-</section>
-<section class="block" id="locomo-1" aria-labelledby="h-locomo-1">
-  <div class="sec-head"><span class="badge-ic n"><svg class="ic"><use href="#i-search"/></svg></span><div><div class="num">09</div><h2 id="h-locomo-1">Earlier: LoCoMo v0.6 vs keyword search (answered by Muse Spark 1.3) <span class="pill g" style="vertical-align:middle">200 questions</span></h2></div></div>
-
-  <p class="narrow">This test uses data the design was never tuned on: LoCoMo (Maharana et al., 2024), 10 long two-person chats with 50 questions in each of 4 categories. Built with the full engine (hypnos). Muse Spark 1.3 answers every system, and <b>Claude Haiku grades</b>, a different model family. Run 2026-09-28.</p>
-  <div class="result-grid">
-    <div class="result-card">
-      <div class="rc-head"><b>Overall accuracy</b><span>200 questions</span></div>
-      <div class="bars" role="img" aria-label="LoCoMo overall accuracy: hypnos 41.5 percent, keyword search 33.5 percent.">
-        <div class="bar-row" title="83 of 200 correct"><span class="bl">hypnos</span><span class="bar-track"><span class="bar-fill" style="width:41.5%"></span></span><span class="bv">41.5%</span></div>
-        <div class="bar-row" title="67 of 200 correct"><span class="bl">Keyword search</span><span class="bar-track"><span class="bar-fill" style="width:33.5%"></span></span><span class="bv">33.5%</span></div>
-      </div>
-      <p class="rc-note">Context per question: hypnos ~2,240 tokens, keyword search ~380 tokens.</p>
-    </div>
-    <div class="result-card">
-      <div class="rc-head"><b>Multi-hop: combining facts</b><span>50 questions</span></div>
-      <div class="bars" role="img" aria-label="LoCoMo multi-hop accuracy: hypnos 28 percent, keyword search 8 percent.">
-        <div class="bar-row" title="14 of 50 correct"><span class="bl">hypnos</span><span class="bar-track"><span class="bar-fill" style="width:28%"></span></span><span class="bv">28%</span></div>
-        <div class="bar-row" title="4 of 50 correct"><span class="bl">Keyword search</span><span class="bar-track"><span class="bar-fill" style="width:8%"></span></span><span class="bv">8%</span></div>
-      </div>
-      <p class="rc-note">The biggest gap, 3.5×: facts linked through the same people and things help most here.</p>
-    </div>
+</div>
+</details>
   </div>
-  <div class="scroll">
-  <table>
-    <thead><tr><th>Category (50 Q each)</th><th>hypnos</th><th>Keyword search</th></tr></thead>
-    <tbody>
-      <tr><td><b>Overall (200)</b></td><td><span class="val">41.5%</span></td><td>33.5%</td></tr>
-      <tr><td>Multi-hop</td><td><b>28%</b></td><td>8%</td></tr>
-      <tr><td>Temporal (when)</td><td><b>68%</b></td><td>64%</td></tr>
-      <tr><td>Single-hop</td><td><b>58%</b></td><td>50%</td></tr>
-      <tr><td>Open-domain</td><td>12%</td><td>12%</td></tr>
-    </tbody>
-  </table>
-  </div>
-  
 </section>
 <section class="block" id="images" aria-labelledby="h-images">
-  <div class="sec-head"><span class="badge-ic n"><svg class="ic"><use href="#i-eye"/></svg></span><div><div class="num">10</div><h2 id="h-images">Images</h2></div></div>
+  <div class="sec-head"><span class="badge-ic n"><svg class="ic"><use href="#i-eye"/></svg></span><div><h2 id="h-images">Images</h2></div></div>
 <p class="sec-intro">Share-ready images of these results (in the <code>images</code> folder next to this page).</p>
-<div class="result-grid">
-<a class="result-card" href="images/benchmark-opus-7-systems-1080x1920.png"><div class="rc-head"><b>7 systems, answered and graded by Claude Opus 5.5</b><span>latest · story size</span></div><img src="images/benchmark-opus-7-systems-1080x1920.png" alt="LoCoMo with 7 systems, answered and graded by Claude Opus 5.5: Hypnos 77%, Hy-Memory 2.0 75.5%, Mem0 75%" style="width:100%;border-radius:12px;margin-top:12px"></a>
-<a class="result-card" href="images/benchmark-v0.9.13-vs-mem0-gbrain-haiku-1080x1920.png"><div class="rc-head"><b>v0.9.13, all by Claude Haiku 5.5</b><span>13 December · story size</span></div><img src="images/benchmark-v0.9.13-vs-mem0-gbrain-haiku-1080x1920.png" alt="LoCoMo: Hypnos v0.9.13 vs Mem0, GBrain and keyword search, all by Claude Haiku 5.5" style="width:100%;border-radius:12px;margin-top:12px"></a>
-<a class="result-card" href="images/benchmark-opus-v0.8-vs-mem0-gbrain-1080x1920.png"><div class="rc-head"><b>Answered by Claude Opus 5.5</b><span>best result · story size</span></div><img src="images/benchmark-opus-v0.8-vs-mem0-gbrain-1080x1920.png" alt="LoCoMo with Claude Opus 5.5 answering" style="width:100%;border-radius:12px;margin-top:12px"></a>
-<a class="result-card" href="images/benchmark-v0.8-vs-mem0-gbrain-1080x1920.png"><div class="rc-head"><b>Answered by Muse Spark 1.3</b><span>story size</span></div><img src="images/benchmark-v0.8-vs-mem0-gbrain-1080x1920.png" alt="LoCoMo head-to-head chart" style="width:100%;border-radius:12px;margin-top:12px"></a>
+<div class="result-grid gallery">
+<a class="result-card" href="images/benchmark-opus-7-systems-1080x1920.png"><div class="rc-head"><b>7 systems, answered and graded by Claude Opus 5.5</b><span>latest · story size</span></div><img src="images/benchmark-opus-7-systems-1080x1920.png" alt="LoCoMo with 7 systems, answered and graded by Claude Opus 5.5: Hypnos 77%, Hy-Memory 2.0 75.5%, Mem0 75%" class="shot" width="1080" height="1920" loading="lazy"></a>
+<a class="result-card" href="images/benchmark-v0.9.13-vs-mem0-gbrain-haiku-1080x1920.png"><div class="rc-head"><b>v0.9.13, all by Claude Haiku 5.5</b><span>13 December · story size</span></div><img src="images/benchmark-v0.9.13-vs-mem0-gbrain-haiku-1080x1920.png" alt="LoCoMo: Hypnos v0.9.13 vs Mem0, GBrain and keyword search, all by Claude Haiku 5.5" class="shot" width="1080" height="1920" loading="lazy"></a>
+<a class="result-card" href="images/benchmark-opus-v0.8-vs-mem0-gbrain-1080x1920.png"><div class="rc-head"><b>Answered by Claude Opus 5.5</b><span>29 September · story size</span></div><img src="images/benchmark-opus-v0.8-vs-mem0-gbrain-1080x1920.png" alt="LoCoMo chart with Claude Opus 5.5 answering: my architecture against Mem0, GBrain and keyword search" class="shot" width="1080" height="1920" loading="lazy"></a>
+<a class="result-card" href="images/benchmark-v0.8-vs-mem0-gbrain-1080x1920.png"><div class="rc-head"><b>Answered by Muse Spark 1.3</b><span>story size</span></div><img src="images/benchmark-v0.8-vs-mem0-gbrain-1080x1920.png" alt="LoCoMo head-to-head chart with Muse Spark answering: my architecture against Mem0, GBrain and keyword search" class="shot" width="1080" height="1920" loading="lazy"></a>
 </div>
 <p class="narrow muted">Earlier images (v0.6, coding sessions, the first LoCoMo run) are in <code>images/old</code>.</p>
 </section>
 <section class="block" id="method" aria-labelledby="h-method">
-  <div class="sec-head"><span class="badge-ic n"><svg class="ic"><use href="#i-sliders"/></svg></span><div><div class="num">11</div><h2 id="h-method">How the tests were run</h2></div></div>
+  <div class="sec-head"><span class="badge-ic n"><svg class="ic"><use href="#i-sliders"/></svg></span><div><h2 id="h-method">How the tests were run</h2></div></div>
 <ul class="narrow">
 <li><b>Answering model</b>: Claude Opus 5.5 (medium effort) for the 7-system run of 14 December (each system's saved memory reused); Claude Haiku 5.5 for the v0.9.13 run (13 December) and the 7-system Haiku run (14 December), which also used it as the memory writer for Hypnos, Mem0 and Hy-Memory 2.0; Claude Opus 5.5 (medium effort) for the Opus run (29 September); Muse Spark 1.3 through stock opencode for all the others. Always the same model for every system in a test.</li>
 <li><b>Grader</b>: Claude Opus 5.5 (medium effort) for the 7-system Opus run (14 December); Claude Haiku 5.5 for the 7-system Haiku run (14 December), v0.9.13 (13 December) and v0.9 vs v0.8 (14 October); Claude Haiku 4.5 for the LoCoMo runs of 28–29 September.</li>
@@ -546,21 +747,68 @@ footer { margin-top: 88px; border-top: 1px solid var(--line); padding: 24px 0 56
 <li>Every model call is cached, so each test can be rerun or extended cheaply. Harnesses: <code>benchmark/sessions</code>, <code>benchmark/locomo</code>, <code>benchmark/locomo/compare</code> (<code>run_v07.py</code>, <code>run_v08.py</code>, <code>run_rust.py</code>, <code>run_opus.py</code>, <code>run_v09.py</code>, <code>run_hymem_grade.py</code>, <code>run_opus_all.py</code>; the Hy-Memory 2.0 context builder is <code>hymem/run_hymem.py</code>) in the agent-memory-architecture repo.</li>
 </ul>
 </section>
-<footer>Benchmark report, updated 14 December 2026 (latest result: 7 systems answered and graded by Claude Opus 5.5, 14 December 2026). Architecture: <a href="architecture.html">architecture.html</a>.<br><br><b>© 2026 Luza Maharjan.</b> Released under the MIT License.</footer>
+</main><footer>Benchmark report, updated 14 December 2026 (latest result: 7 systems answered and graded by Claude Opus 5.5, 14 December 2026). Architecture: <a href="architecture.html">architecture.html</a>.<br><br><b>© 2026 Luza Maharjan.</b> Released under the MIT License.</footer>
 </div>
-<script>
+<script id="site-nav-js">
+/* site nav: theme switch, menus, contents list with scroll-spy (identical on all pages) */
 (function () {
   var root = document.documentElement;
-/* theme */
   var themeBtn = document.getElementById('theme');
+  function syncTheme() { var t = root.getAttribute('data-theme'); var d = t ? t === 'dark' : !!(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches); themeBtn.setAttribute('aria-pressed', d ? 'true' : 'false'); }
   try { var saved = localStorage.getItem('arch-theme'); if (saved === 'dark' || saved === 'light') root.setAttribute('data-theme', saved); } catch (e) {}
+  syncTheme();
   themeBtn.addEventListener('click', function () {
     var cur = root.getAttribute('data-theme');
     if (!cur) cur = (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) ? 'dark' : 'light';
     var next = cur === 'dark' ? 'light' : 'dark';
     root.setAttribute('data-theme', next);
     try { localStorage.setItem('arch-theme', next); } catch (e) {}
+    syncTheme();
   });
+
+  /* menus: one open at a time, close on outside click, link click and Escape */
+  var menus = [].slice.call(document.querySelectorAll('.sb-more, .toc'));
+  menus.forEach(function (d) {
+    d.addEventListener('toggle', function () { if (d.open) menus.forEach(function (o) { if (o !== d) o.open = false; }); });
+    d.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a')) d.open = false; });
+  });
+  document.addEventListener('click', function (e) { menus.forEach(function (d) { if (d.open && !d.contains(e.target)) d.open = false; }); });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape') return;
+    menus.forEach(function (d) { if (d.open) { d.open = false; var s = d.querySelector('summary'); if (s) s.focus(); } });
+  });
+
+  /* a link to a closed <details> (or into one) opens it */
+  function openFor(id) {
+    var el = id && document.getElementById(decodeURIComponent(id));
+    for (; el && el !== document.body; el = el.parentElement) if (el.tagName === 'DETAILS' && !el.classList.contains('toc')) el.open = true;
+  }
+  window.addEventListener('hashchange', function () { openFor(location.hash.slice(1)); });
+  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a[href^="#"]'); if (a) openFor(a.getAttribute('href').slice(1)); });
+  openFor(location.hash.slice(1));
+
+  /* contents: show the section in view, mark it in the list */
+  var toc = document.getElementById('toc'), label = document.getElementById('toc-cur'), bar = document.querySelector('.tocbar');
+  if (!toc || !label || !bar) return;
+  var links = [], secs = [];
+  toc.querySelectorAll('a[href^="#"]').forEach(function (a) {
+    var el = document.getElementById(a.getAttribute('href').slice(1));
+    if (el) { links.push(a); secs.push(el); }
+  });
+  var cur = -1, tick = false;
+  function update() {
+    tick = false;
+    var line = bar.getBoundingClientRect().bottom + 24, idx = -1;
+    secs.forEach(function (s, i) { if (s.getBoundingClientRect().top <= line) idx = i; });
+    if (window.innerHeight + window.scrollY >= root.scrollHeight - 2) secs.forEach(function (s, i) { if (s.getBoundingClientRect().top < window.innerHeight - 24) idx = i; });
+    if (idx === cur) return;
+    cur = idx;
+    links.forEach(function (a, i) { if (i === idx) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+    label.textContent = idx < 0 ? '' : links[idx].textContent;
+  }
+  window.addEventListener('scroll', function () { if (!tick) { tick = true; requestAnimationFrame(update); } }, { passive: true });
+  window.addEventListener('resize', update);
+  update();
 })();
 </script>
 </body>
